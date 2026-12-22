@@ -2,9 +2,9 @@
 version: "v0.4"
 
 project:
-  name: "Open-Closed Set-Membership Threshold Certification, q-Relaxed Reserve Impossibility, and 2q+1 Majority Bounds"
+  name: "Polyhedral and Noncompact Set-Membership Threshold Certification: Unconditional Rational Motzkin Completeness, q-Relaxed Reserve Obstructions, and Metric Consensus Dichotomies"
   description: >-
-    Unconditional Lean 4.37.1 + Mathlib v4.37.1 formalization (zero sorry, zero native_decide) of guaranteed set-membership threshold certification under bounded disturbance and q-relaxed outlier budgets across arbitrary disconnected or unbounded state domains: (1) exact 2*epsilon fiber-separation equivalence and dead-band obstruction for bilateral (H <= tau vs. L > tau) certification; (2) extended-real (EReal) supremum characterization requiring no compactness, connectedness, or supremum attainment; (3) the q-relaxed reserve impossibility theorem proving that a nonempty q-failure reserve blocks single-channel bilateral certification at budget q+1; (4) metric diameter contraction on q-relaxed sets under 2q+1 <= |s| and the exact 2q+1 residual-compatibility threshold; and (5) nonnegative Farkas dual-multiplier soundness for mixed weak/strict affine systems.
+    Unconditional Lean 4.37.1 + Mathlib v4.37.1 formalization (zero sorry, zero native_decide) of guaranteed set-membership threshold certification under bounded disturbance and q-relaxed outlier budgets across disconnected, noncompact, and polyhedral-union state domains: (1) complete constructive Fourier-Motzkin proof of the rational Motzkin transposition equivalence (infeasibility over R^D iff nonnegative rational dual certificate) and necessary-and-sufficient rational dual certification of bilateral open-closed threshold predicates over finite unions of mixed polyhedral cells; (2) extended-real (EReal) extremal characterizations paired with topological separations (connected-domain failure under strict Safe/Viol separation vs. disconnected gap-domain certification without uniform strict gaps, unbounded-diameter zero-sensor certification, and open-boundary unattained least upper bounds); (3) q-relaxed reserve impossibility and exact combinatorial residual conflict-budget solvability across arbitrary finite channel sets; and (4) the sharp 2*delta vs. delta metric diameter contraction dichotomy on q-relaxed sets.
   authors:
     - "Aleksei Voskresenskii"
   license: "Apache-2.0"
@@ -23,9 +23,19 @@ sources:
     relationship: "other"
     author_endorsement: "participated"
     note: >-
-      Original machine-checked theorems on open-closed set-membership threshold certification
-      without connectedness or compactness, single-channel reserve impossibility under q-relaxed
-      outlier budgets, sharp 2q+1 majority diameter contraction, and polyhedral Farkas soundness.
+      Original machine-checked theorems establishing necessary-and-sufficient polyhedral
+      dual certification of open-closed set-membership threshold predicates, topological
+      connectedness and non-attainment separations, q-relaxed reserve impossibility, exact
+      combinatorial residual conflict-budget equivalence, and the 2*delta vs. delta metric
+      contraction dichotomy.
+  - title: "Beitrage zur Theorie der linearen Ungleichungen"
+    authors:
+      - "Theodore S. Motzkin"
+    type: "paper"
+    location: "Inaugural Dissertation, University of Basel, 1936"
+    relationship: "background"
+    note: "Classical transposition theorem for mixed weak and strict linear inequality systems; proved constructively here over R^D with rational dual multipliers via Fourier-Motzkin elimination."
+    author_endorsement: "not-applicable"
   - title: "Optimal estimation for continuous time systems in the presence of bounded disturbances"
     authors:
       - "Mario Milanese"
@@ -45,13 +55,13 @@ sources:
     location: "Automatica, 29(4):1053-1064, 1993"
     relationship: "background"
     note: "Introduces q-relaxed set-membership intersection under bounded outlier budgets."
-    author_endorsement: "not-contacted" 
+    author_endorsement: "not-contacted"
 
 related_formalizations: []
 
 status:
   scope: >-
-    Unconditionally proves all five advertised theorems in Challenge.lean (along with explicit disconnected, non-attained supremum, unbounded-diameter zero-observation, and 3-channel sharpness examples T1-T6 in PolyhedralThresholdCert/Core.lean) using zero sorry and only standard Lean axioms.
+    Unconditionally proves all four advertised theorems in Challenge.lean, including both soundness and constructive Fourier-Motzkin completeness of rational Motzkin transposition and necessary-and-sufficient polyhedral threshold certification, using zero sorry and only standard Lean axioms.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms:
@@ -102,31 +112,26 @@ review:
 alignment:
   namespace: "PolyhedralThresholdCert"
   statements:
-    - source: "Bilateral 2*epsilon fiber-separation equivalence and dead-band obstruction"
-      lean: "PolyhedralThresholdCert.certified_iff_and_dead_band"
+    - source: "Unconditional rational Motzkin transposition equivalence and polyhedral bilateral threshold certification iff"
+      lean: "PolyhedralThresholdCert.motzkin_transposition_and_polyhedral_threshold_iff"
       module: "Solution"
       status: "proved"
-      note: "Proves Certified iff 2*epsilon separation and impossibility when L(theta) <= tau < H(theta)."
-    - source: "Extended-real EReal supremum characterization on arbitrary domains"
-      lean: "PolyhedralThresholdCert.certified_iff_ereal_sup"
+      note: "Proves ¬ Feasible S ↔ DualCertificate S over R^D with rational multipliers via Fourier-Motzkin elimination and derives necessary-and-sufficient dual certification over finite polyhedral unions."
+    - source: "Extended-real EReal extremal characterization and topological connectedness/non-attainment separations"
+      lean: "PolyhedralThresholdCert.general_domain_certification_ereal_and_topological_separation"
       module: "Solution"
       status: "proved"
-      note: "Proves Certified iff esup(Avals) <= tau and esup(Bvals) <= tau + eta (unattained when eta > 0)."
-    - source: "q-relaxed reserve single-channel impossibility"
-      lean: "PolyhedralThresholdCert.reserve_blocks_bilateral_certification"
+      note: "Proves EReal supremum equivalence and exhibits connected-interval failure under strict Safe/Viol separation, disconnected gap certification, unbounded-diameter zero-sensor certification, and unattained open-boundary LUB certification."
+    - source: "q-relaxed reserve single-channel impossibility and exact combinatorial conflict-budget equivalence"
+      lean: "PolyhedralThresholdCert.q_relaxed_reserve_impossibility_and_exact_conflict_budget"
       module: "Solution"
       status: "proved"
-      note: "Proves nonempty qRelax at budget q blocks single-channel bilateral certification at q + 1."
-    - source: "Metric diameter contraction and sharp 2q+1 majority threshold"
-      lean: "PolyhedralThresholdCert.majority_diameter_and_exact_2q_plus_1"
+      note: "Proves reserve decomposition, bilateral single-channel impossibility at budget q + 1, and Compatible U V (q - du) (q - dv) iff |conflicts U V| <= (q - du) + (q - dv)."
+    - source: "Sharp 2*delta vs. delta majority metric diameter contraction dichotomy"
+      lean: "PolyhedralThresholdCert.majority_metric_contraction_dichotomy_2delta_vs_delta"
       module: "Solution"
       status: "proved"
-      note: "Proves dist(x, y) <= delta on qRelax under 2q+1 <= |s| and exact incompatibility iff 2q+1 <= M."
-    - source: "Polyhedral Farkas dual-multiplier soundness"
-      lean: "PolyhedralThresholdCert.farkas_dual_certificate_soundness"
-      module: "Solution"
-      status: "proved"
-      note: "Proves nonnegative dual multipliers certify infeasibility of mixed weak/strict affine rows."
+      note: "Proves diameter <= 2*delta under q < |G| with common center, sharpness |x - y| = 2*delta on tripleRelax, and diameter <= delta under 2*q < |G| via pairwise channel overlap."
 
 acknowledgements: >-
   Lean 4 (v4.37.1), Mathlib4, leanprover/comparator, and the Palomar Registry maintainers.
