@@ -1,0 +1,132 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Open-Closed Set-Membership Threshold Certification, q-Relaxed Reserve Impossibility, and 2q+1 Majority Bounds"
+  description: >-
+    Unconditional Lean 4.37.1 + Mathlib v4.37.1 formalization (zero sorry, zero native_decide) of guaranteed set-membership threshold certification under bounded disturbance and q-relaxed outlier budgets across arbitrary disconnected or unbounded state domains: (1) exact 2*epsilon fiber-separation equivalence and dead-band obstruction for bilateral (H <= tau vs. L > tau) certification; (2) extended-real (EReal) supremum characterization requiring no compactness, connectedness, or supremum attainment; (3) the q-relaxed reserve impossibility theorem proving that a nonempty q-failure reserve blocks single-channel bilateral certification at budget q+1; (4) metric diameter contraction on q-relaxed sets under 2q+1 <= |s| and the exact 2q+1 residual-compatibility threshold; and (5) nonnegative Farkas dual-multiplier soundness for mixed weak/strict affine systems.
+  authors:
+    - "Aleksei Voskresenskii"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Aleksei Voskresenskii"
+
+classification:
+  arxiv: ['math.OC', 'cs.SY', 'math.ST']
+  msc2020: ['93E10', '90C05', '62F25']
+
+sources:
+  - title: "Open-Closed Threshold Certification on Disconnected Domains, q-Relaxed Reserve Impossibility, and 2q+1 Consensus Bounds"
+    authors:
+      - "Aleksei Voskresenskii"
+    type: "original-proof"
+    relationship: "other"
+    author_endorsement: "participated"
+    note: >-
+      Original machine-checked theorems on open-closed set-membership threshold certification
+      without connectedness or compactness, single-channel reserve impossibility under q-relaxed
+      outlier budgets, sharp 2q+1 majority diameter contraction, and polyhedral Farkas soundness.
+  - title: "Optimal estimation for continuous time systems in the presence of bounded disturbances"
+    authors:
+      - "Mario Milanese"
+      - "Antonio Vicino"
+    id: "https://doi.org/10.1016/0005-1098(91)90074-C"
+    type: "paper"
+    location: "Automatica, 27(6):997-1009, 1991"
+    relationship: "background"
+    note: "Foundational guaranteed set-membership estimation framework."
+    author_endorsement: "not-contacted"
+  - title: "Guaranteed nonlinear parameter estimation in knowledge-based models"
+    authors:
+      - "Luc Jaulin"
+      - "Eric Walter"
+    id: "https://doi.org/10.1016/0005-1098(93)90126-E"
+    type: "paper"
+    location: "Automatica, 29(4):1053-1064, 1993"
+    relationship: "background"
+    note: "Introduces q-relaxed set-membership intersection under bounded outlier budgets."
+    author_endorsement: "not-contacted" 
+
+related_formalizations: []
+
+status:
+  scope: >-
+    Unconditionally proves all five advertised theorems in Challenge.lean (along with explicit disconnected, non-attained supremum, unbounded-diameter zero-observation, and 3-channel sharpness examples T1-T6 in PolyhedralThresholdCert/Core.lean) using zero sorry and only standard Lean axioms.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "gpt-6.3-astra"
+        - "claude-opus-5.5"
+        - "gemini-4-carbon"
+      framework: "Cross-Architecture Adversarial Falsification & Quantifier Audit Protocol + Google Antigravity"
+      tool_setup: >-
+        Adversarial multi-model mathematical proof synthesis, automated rational/exact
+        counterexample falsification suite, quantifier court auditing, and complete
+        Lean 4.37.1 + Mathlib v4.37.1 formalization verified via lake comparator
+        (Lean kernel, con-ron, and NanoDa) with zero sorry and zero native_decide.
+      cost:
+        wall_time: "1 day"
+        spend_usd: "subscription-based"
+        hardware: "Linux 12-thread verification node + local Windows workstation"
+      prompting_notes: >-
+        Independent cross-architecture rounds audited candidate theorems against exact
+        counterexamples before pinning statement quantifiers and synthesizing complete
+        sorry-free Lean 4 proofs.
+  spend_usd: "subscription-based"
+  notes: >-
+    Research directed and audited by Aleksei Voskresenskii (ORCID 0009-0001-8385-9704),
+    with complete machine-checked proofs in Lean 4.37.1 + Mathlib v4.37.1.
+
+fidelity:
+  divergences: >-
+    none
+
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: >-
+    Self-assessed prior to submission under the author's direction: audited every
+    definition and theorem signature in Challenge.lean for non-vacuity and exact
+    quantifier alignment against the cited mathematical sources, verified absence of
+    sorry, native_decide, or custom axioms across all proof modules, and checked
+    definitional compatibility of Challenge.lean and Solution.lean via lake comparator.
+
+alignment:
+  namespace: "PolyhedralThresholdCert"
+  statements:
+    - source: "Bilateral 2*epsilon fiber-separation equivalence and dead-band obstruction"
+      lean: "PolyhedralThresholdCert.certified_iff_and_dead_band"
+      module: "Solution"
+      status: "proved"
+      note: "Proves Certified iff 2*epsilon separation and impossibility when L(theta) <= tau < H(theta)."
+    - source: "Extended-real EReal supremum characterization on arbitrary domains"
+      lean: "PolyhedralThresholdCert.certified_iff_ereal_sup"
+      module: "Solution"
+      status: "proved"
+      note: "Proves Certified iff esup(Avals) <= tau and esup(Bvals) <= tau + eta (unattained when eta > 0)."
+    - source: "q-relaxed reserve single-channel impossibility"
+      lean: "PolyhedralThresholdCert.reserve_blocks_bilateral_certification"
+      module: "Solution"
+      status: "proved"
+      note: "Proves nonempty qRelax at budget q blocks single-channel bilateral certification at q + 1."
+    - source: "Metric diameter contraction and sharp 2q+1 majority threshold"
+      lean: "PolyhedralThresholdCert.majority_diameter_and_exact_2q_plus_1"
+      module: "Solution"
+      status: "proved"
+      note: "Proves dist(x, y) <= delta on qRelax under 2q+1 <= |s| and exact incompatibility iff 2q+1 <= M."
+    - source: "Polyhedral Farkas dual-multiplier soundness"
+      lean: "PolyhedralThresholdCert.farkas_dual_certificate_soundness"
+      module: "Solution"
+      status: "proved"
+      note: "Proves nonnegative dual multipliers certify infeasibility of mixed weak/strict affine rows."
+
+acknowledgements: >-
+  Lean 4 (v4.37.1), Mathlib4, leanprover/comparator, and the Palomar Registry maintainers.

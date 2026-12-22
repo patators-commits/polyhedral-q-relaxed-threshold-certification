@@ -1,0 +1,17 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "PolyhedralThresholdCert.certified_iff_and_dead_band",
+    "PolyhedralThresholdCert.certified_iff_ereal_sup",
+    "PolyhedralThresholdCert.reserve_blocks_bilateral_certification",
+    "PolyhedralThresholdCert.majority_diameter_and_exact_2q_plus_1",
+    "PolyhedralThresholdCert.farkas_dual_certificate_soundness"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}
