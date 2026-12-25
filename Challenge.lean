@@ -22,15 +22,26 @@ Standalone statement surface formalizing:
    elimination (formalizing Motzkin 1936);
 2. Necessary-and-sufficient rational dual certification of `q`-relaxed multi-sensor threshold
    estimation across finite unions of polyhedral cells (`QRobustCertified`, adapting Chapter 5 of
-   `doi:10.5281/zenodo.25601139` within the guaranteed set-membership framework of Milanese–Vicino
-   1991 and Jaulin–Walter 1993): proves the exact `2q`-conflict sensor bridge (`sensor_bridge`),
+   `doi:10.5281/zenodo.25601139` within the guaranteed set-membership framework surveyed by
+   Milanese–Vicino 1991 and extended to `q`-relaxed estimation by Jaulin–Walter 1993): for any
+   `q`-consistent state `(k, x)`, `QRobustCertified` triggers `CertSafe` (`H ≤ τ`) when `Safe` holds
+   (`(H k).value x ≤ τ - η`) and triggers `CertViol` (`τ < L`) when `Viol` holds
+   (`τ + η < (L k).value x`, strict inequality, whereas live measurements from states satisfying
+   neither trigger can remain undecided); proves the exact `2q`-conflict sensor bridge,
    unconditional verdict disjointness (`¬ (CertSafe ∧ CertViol)`), Motzkin-certifiable model
    well-formedness (`WF ↔ ∀ k, DualCertificate (wfSystem P L H k)`), honest-subset measurement
    liveness, and end-to-end equivalence `QRobustCertified ↔ DualCertificate` over explicit paired
    systems `pairedSafeSys` and `pairedViolSys` on `Row (D ⊕ D)`;
-3. `q`-relaxed reserve single-channel impossibility at budget `q + 1` and exact combinatorial
-   residual conflict-budget solvability (`Compatible U V (q - du) (q - dv) ↔ |conflicts U V| ≤ (q - du) + (q - dv)`,
-   yielding `2q + 1 ≤ M`); and
+3. Unconditional `q`-relaxed reserve decomposition at budget `q + 1`
+   (`updated P s Θ (q + 1) T₀ = qRelax P s Θ q ∪ (qRelax P s Θ (q + 1) ∩ T₀)`), conditional
+   single-channel bilateral certification impossibility (under ordered bounds `L x ≤ H x` on `P`,
+   nonempty `q`-reserve `qRelax P s Θ q`, nonempty `ScalarSafe` and `ScalarViol` subsets of
+   `qRelax P s Θ (q + 1)`—where `ScalarViol` includes boundary equality `τ + η ≤ L x` when `0 < η`
+   and strict `τ < L x` when `η = 0`, contrasting with strict `Viol` above—and observation-tube
+   coverage `∀ x ∈ qRelax P s Θ (q + 1), ∃ y, x ∈ T y`), and exact combinatorial residual
+   conflict-budget solvability under `du ≤ q`, `dv ≤ q`, and nonempty channel tubes `U i`, `V i`
+   (`Compatible U V (q - du) (q - dv) ↔ |conflicts U V| ≤ (q - du) + (q - dv)`, with `2q + 1 ≤ M`
+   as the full-budget `(q, q)` corollary for disjoint Boolean singleton predictions on every channel); and
 4. The sharp `2δ` star diameter bound (`q < |G|`) versus strict `δ` pairwise-overlap contraction
    (`2q < |G|`) on `q`-relaxed pseudo-metric state spaces.
 -/
@@ -177,7 +188,10 @@ theorem rational_motzkin_transposition_iff {D : Type} [Fintype D] (S : Finset (R
 across any finite union of rational polyhedral cells `P : K → Finset (Row D)` (`[Fintype D]`),
 cellwise rational affine bounds `L H : K → Row D`, `M` rational affine sensors `h : Fin M → Row D`
 with noise radii `ε : Fin M → ℚ` (`∀ i, 0 ≤ ε i`), outlier budget `q : ℕ`, threshold `τ : ℚ`,
-and margin `η : ℚ`:
+and margin `η : ℚ` (where for a `q`-consistent state `(k, x)`, `QRobustCertified` triggers the safe
+guarantee `CertSafe` when `Safe` holds, `(H k).value x ≤ τ - η`, and triggers the violation
+guarantee `CertViol` when `Viol` holds, `τ + η < (L k).value x`; live measurements whose consistent
+states satisfy neither trigger can remain undecided):
 (1) two states `u, v : D → ℝ` admit a common `q`-consistent measurement `y : Fin M → ℝ`
 **if and only if** `(conflicts2eps h ε u v).card ≤ 2 * q`;
 (2) guarded public certificates `CertSafe` and `CertViol` are unconditionally disjoint at every `y`,
@@ -208,13 +222,21 @@ theorem q_relaxed_polyhedral_multisensor_dual_certification
         DualCertificate (pairedViolSys P L h ε τ η k j G))) := by
   sorry
 
-/-- **`q`-Relaxed Reserve Impossibility & Exact Residual Conflict-Budget Equivalence**:
-(1) `updated P s Θ (q + 1) T` decomposes into the persistent `q`-failure reserve `qRelax P s Θ q`
-union `qRelax P s Θ (q + 1) ∩ T`, so any nonempty `q`-failure reserve blocks single-channel
-bilateral certification at budget `q + 1`; and
-(2) across arbitrary finite channel sets `I` and observation alphabets `Y` with nonempty prediction
-tubes `U, V : I → Set Y`, joint outlier compatibility at residual budgets `(q - du, q - dv)` holds
-**if and only if** `(conflicts U V).card ≤ (q - du) + (q - dv)` (yielding `2q + 1 ≤ M` sharpness). -/
+/-- **`q`-Relaxed Reserve Decomposition, Conditional Single-Channel Impossibility & Residual Conflict-Budget Equivalence**:
+(1) unconditionally, `updated P s Θ (q + 1) T₀` decomposes into the persistent `q`-failure reserve
+`qRelax P s Θ q` union `qRelax P s Θ (q + 1) ∩ T₀`; consequently, under ordered prior bounds
+`∀ x ∈ P, L x ≤ H x`, a nonempty `q`-reserve `(qRelax P s Θ q).Nonempty`, nonempty safe and
+violating target sets `ScalarSafe` and `ScalarViol` inside `qRelax P s Θ (q + 1)` (note that
+`ScalarViol` includes boundary equality `τ + η ≤ L x` when `0 < η` and `τ < L x` when `η = 0`,
+unlike strict `Viol` in `QRobustCertified`), and observation-tube coverage
+`∀ x ∈ qRelax P s Θ (q + 1), ∃ y, x ∈ T y`, single-channel bilateral certification at budget
+`q + 1` is impossible;
+(2) across arbitrary finite channel sets `I` and observation alphabets `Y`, assuming `du ≤ q`,
+`dv ≤ q`, and nonempty prediction tubes `(U i).Nonempty` and `(V i).Nonempty` on every channel,
+joint outlier compatibility at residual budgets `(q - du, q - dv)` (equivalently `du + |rejected U y| ≤ q`
+and `dv + |rejected V y| ≤ q`) holds **if and only if** `(conflicts U V).card ≤ (q - du) + (q - dv)`; and
+(3) for two full budgets `(q, q)` (`du = dv = 0`) and disjoint Boolean singleton predictions `{false}`
+vs. `{true}` on every channel of `Fin M`, incompatibility holds **if and only if** `2 * q + 1 ≤ M`. -/
 theorem q_relaxed_reserve_impossibility_and_exact_conflict_budget :
     (∀ {E I Y : Type*} (P : Set E) (s : Finset I) (Θ : I → Set E) (q : ℕ)
       (L H : E → ℝ) (τ η : ℝ) (T : Y → Set E),

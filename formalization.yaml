@@ -16,13 +16,21 @@ project:
     multi-sensor threshold estimation (QRobustCertified) over finite unions of polyhedral cells
     P : K -> Finset (Row D), piecewise rational affine bounds L, H : K -> Row D, and M rational
     affine sensors h : Fin M -> Row D with noise bounds eps_i >= 0 and up to q adversarial sensor
-    outliers: proves the exact 2q-conflict sensor bridge (sensor_bridge), unconditional verdict
+    outliers (where for a q-consistent state, Safe uses H <= tau - eta to trigger CertSafe and
+    Viol uses strict L > tau + eta to trigger CertViol, while live measurements satisfying neither
+    trigger can remain undecided): proves the exact 2q-conflict sensor bridge, unconditional verdict
     disjointness (not (CertSafe and CertViol)), Motzkin-certifiable model well-formedness
     (WF <-> forall k, DualCertificate (wfSystem P L H k)), honest-subset measurement liveness, and
     the exact dual characterization QRobustCertified <-> DualCertificate over explicit paired
     systems pairedSafeSys and pairedViolSys on Row (D + D);
-    (3) q-relaxed reserve single-channel impossibility at outlier budget q + 1 and exact
-    combinatorial residual conflict-budget solvability across arbitrary finite channel sets; and
+    (3) unconditional q-relaxed reserve decomposition at outlier budget q + 1, conditional
+    single-channel bilateral certification impossibility (under ordered bounds L <= H on P,
+    nonempty q-reserve, nonempty ScalarSafe and ScalarViol subsets of the (q + 1)-relaxed set—where
+    ScalarViol includes boundary equality tau + eta <= L x when eta > 0—and observation-tube
+    coverage of every state in the (q + 1)-relaxed set), and exact combinatorial residual
+    conflict-budget solvability under du <= q, dv <= q, and nonempty channel tubes
+    (|conflicts U V| <= (q - du) + (q - dv), with 2q + 1 <= M as the full-budget (q, q) corollary
+    for disjoint Boolean singleton predictions on every channel); and
     (4) The sharp 2*delta star diameter bound (q < |G|) versus strict delta pairwise-overlap
     contraction (2*q < |G|) on q-relaxed pseudo-metric state spaces.
   authors:
@@ -62,7 +70,7 @@ sources:
       explicit (D + D) paired polyhedral dual certification systems, reserve impossibility, and
       2*delta vs. delta majority contraction dichotomy of Chapter 5 into self-contained
       universally quantified theorems on Challenge.lean.
-  - title: "Optimal estimation for continuous time systems in the presence of bounded disturbances"
+  - title: "Optimal estimation theory for dynamic systems with set membership uncertainty: An overview"
     authors:
       - "Mario Milanese"
       - "Antonio Vicino"
@@ -70,7 +78,7 @@ sources:
     type: "paper"
     location: "Automatica, 27(6):997-1009, 1991"
     relationship: "background"
-    note: "Foundational guaranteed set-membership estimation framework."
+    note: "Foundational survey of guaranteed set-membership estimation under bounded measurement uncertainty."
     author_endorsement: "not-contacted"
   - title: "Guaranteed nonlinear parameter estimation in knowledge-based models"
     authors:
@@ -128,10 +136,16 @@ automation:
 
 fidelity:
   divergences: >-
-    Row inequalities in rational_motzkin_transposition_iff and
+    (1) Row inequalities in rational_motzkin_transposition_iff and
     q_relaxed_polyhedral_multisensor_dual_certification follow the nonnegative affine convention
     sum_i a_i x_i + b >= 0 (and > 0 when strict = true), so Motzkin dual certificates satisfy
     sum_r w_r a_{r,i} = 0 with sum_r w_r b_r < 0 (or <= 0 with a strictly weighted strict row).
+    (2) In QRobustCertified, for a q-consistent state (k, x), Safe requires H_k(x) <= tau - eta to
+    trigger CertSafe and Viol requires strict L_k(x) > tau + eta to trigger CertViol (live
+    measurements whose consistent states satisfy neither trigger can remain undecided without
+    violating QRobustCertified). By contrast, in q_relaxed_reserve_impossibility_and_exact_conflict_budget,
+    ScalarViol includes boundary equality L(x) >= tau + eta when eta > 0 (and strict L(x) > tau
+    when eta = 0).
 
 review:
   status: "self-assessed"
@@ -155,11 +169,11 @@ alignment:
       module: "Solution"
       status: "proved"
       note: "Proves the 2q-conflict sensor bridge, CertSafe/CertViol disjointness, Motzkin checkability of WF, honest-subset characterization of Live, and QRobustCertified <-> DualCertificate across wfSystem, pairedSafeSys, and pairedViolSys on Row (D + D)."
-    - source: "Voskresenskii (doi:10.5281/zenodo.25601139, Chapter 5: q-relaxed reserve single-channel impossibility and exact residual conflict-budget equivalence)"
+    - source: "Voskresenskii (doi:10.5281/zenodo.25601139, Chapter 5: q-relaxed reserve decomposition, conditional single-channel impossibility, and exact residual conflict-budget equivalence)"
       lean: "PolyhedralThresholdCert.q_relaxed_reserve_impossibility_and_exact_conflict_budget"
       module: "Solution"
       status: "proved"
-      note: "Proves reserve decomposition at budget q + 1, single-channel bilateral impossibility, and Compatible U V (q - du) (q - dv) <-> |conflicts U V| <= (q - du) + (q - dv)."
+      note: "Proves unconditional reserve decomposition at budget q + 1, conditional single-channel bilateral impossibility (under L <= H on P, nonempty q-reserve, nonempty ScalarSafe and ScalarViol, and tube coverage of qRelax(q + 1)), and Compatible U V (q - du) (q - dv) <-> |conflicts U V| <= (q - du) + (q - dv) under du <= q, dv <= q, and nonempty tubes (with 2q + 1 <= M for full budgets q, q and disjoint Boolean singletons)."
     - source: "Voskresenskii (doi:10.5281/zenodo.25601139, Chapter 5: sharp 2*delta vs. delta majority metric contraction dichotomy)"
       lean: "PolyhedralThresholdCert.majority_metric_contraction_dichotomy_2delta_vs_delta"
       module: "Solution"
