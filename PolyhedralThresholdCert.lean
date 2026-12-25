@@ -2,585 +2,570 @@ module
 
 public import PolyhedralThresholdCert.Defs
 public import PolyhedralThresholdCert.Core
+public import Mathlib.Tactic.FinCases
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.NormNum
+public import Mathlib.Tactic.Ring
+public import Mathlib.Tactic.SplitIfs
 
 @[expose] public section
 
+set_option maxHeartbeats 1600000
+
 namespace PolyhedralThresholdCert
 
+open Finset
 open scoped BigOperators Classical
 
-/-! ### 1. Unconditional Rational Motzkin Transposition via Fourier–Motzkin Elimination -/
+noncomputable section
 
-private lemma fourier_motzkin_zero {I : Type u} [Fintype I]
-    (a : I → Fin 0 → ℚ) (b : I → ℚ) (strict : I → Prop) :
-    (∃ x : Fin 0 → ℝ, ∀ i : I,
-      ((∑ j : Fin 0, (a i j : ℝ) * x j) + (b i : ℝ) ≤ 0) ∧
-      (strict i → (∑ j : Fin 0, (a i j : ℝ) * x j) + (b i : ℝ) < 0)) ∨
-    (∃ w : I → ℚ,
-      (∀ i : I, 0 ≤ w i) ∧
-      (∀ j : Fin 0, ∑ i : I, w i * a i j = 0) ∧
-      (0 < ∑ i : I, w i * b i ∨
-        (0 ≤ ∑ i : I, w i * b i ∧ ∃ i : I, strict i ∧ 0 < w i))) := by
-  by_cases hbad : ∃ i : I, 0 < b i ∨ (0 ≤ b i ∧ strict i)
-  · right
-    obtain ⟨i₀, hi₀⟩ := hbad
-    refine ⟨fun i => if i = i₀ then 1 else 0, ?_, ?_, ?_⟩
-    · intro i
-      by_cases h : i = i₀ <;> simp [h]
-    · intro j
-      exact Fin.elim0 j
-    · have hsum : (∑ i : I, (if i = i₀ then (1 : ℚ) else 0) * b i) = b i₀ := by simp
-      rw [hsum]
-      rcases hi₀ with hpos | ⟨hnn, hst⟩
-      · exact Or.inl hpos
-      · exact Or.inr ⟨hnn, i₀, hst, by simp⟩
-  · left
-    refine ⟨Fin.elim0, fun i => ?_⟩
-    simp only [Finset.univ_eq_empty, Finset.sum_empty, zero_add]
-    have hnot : ¬ (0 < b i ∨ (0 ≤ b i ∧ strict i)) := fun h => hbad ⟨i, h⟩
-    have hle : b i ≤ 0 := by
-      by_contra hgt
-      exact hnot (Or.inl (lt_of_not_ge hgt))
-    refine ⟨by exact_mod_cast hle, fun hst => ?_⟩
-    have hlt : b i < 0 := by
-      apply lt_of_le_of_ne hle
-      intro heq
-      exact hnot (Or.inr ⟨heq.ge, hst⟩)
-    exact_mod_cast hlt
 
-private lemma fourier_motzkin_step (n : ℕ)
-    (ih : ∀ {J : Type u} [Fintype J] (a' : J → Fin n → ℚ) (b' : J → ℚ) (st' : J → Prop),
-      (∃ x : Fin n → ℝ, ∀ idx : J,
-        ((∑ j : Fin n, (a' idx j : ℝ) * x j) + (b' idx : ℝ) ≤ 0) ∧
-        (st' idx → (∑ j : Fin n, (a' idx j : ℝ) * x j) + (b' idx : ℝ) < 0)) ∨
-      (∃ W : J → ℚ,
-        (∀ idx : J, 0 ≤ W idx) ∧
-        (∀ j : Fin n, ∑ idx : J, W idx * a' idx j = 0) ∧
-        (0 < ∑ idx : J, W idx * b' idx ∨
-          (0 ≤ ∑ idx : J, W idx * b' idx ∧ ∃ idx : J, st' idx ∧ 0 < W idx))))
-    {I : Type u} [Fintype I]
-    (a : I → Fin (n + 1) → ℚ) (b : I → ℚ) (strict : I → Prop) :
-    (∃ x : Fin (n + 1) → ℝ, ∀ i : I,
-      ((∑ j : Fin (n + 1), (a i j : ℝ) * x j) + (b i : ℝ) ≤ 0) ∧
-      (strict i → (∑ j : Fin (n + 1), (a i j : ℝ) * x j) + (b i : ℝ) < 0)) ∨
-    (∃ w : I → ℚ,
-      (∀ i : I, 0 ≤ w i) ∧
-      (∀ j : Fin (n + 1), ∑ i : I, w i * a i j = 0) ∧
-      (0 < ∑ i : I, w i * b i ∨
-        (0 ≤ ∑ i : I, w i * b i ∧ ∃ i : I, strict i ∧ 0 < w i))) := by
-  let validIdx : I ⊕ (I × I) → Prop
-    | .inl i => a i 0 = 0
-    | .inr pq => 0 < a pq.1 0 ∧ a pq.2 0 < 0
-  let a' : I ⊕ (I × I) → Fin n → ℚ
-    | .inl i => if a i 0 = 0 then fun j => a i j.succ else 0
-    | .inr pq =>
-        if 0 < a pq.1 0 ∧ a pq.2 0 < 0 then
-          fun j => (-a pq.2 0) * a pq.1 j.succ + (a pq.1 0) * a pq.2 j.succ
-        else 0
-  let b' : I ⊕ (I × I) → ℚ
-    | .inl i => if a i 0 = 0 then b i else -1
-    | .inr pq =>
-        if 0 < a pq.1 0 ∧ a pq.2 0 < 0 then
-          (-a pq.2 0) * b pq.1 + (a pq.1 0) * b pq.2
-        else -1
-  let strict' : I ⊕ (I × I) → Prop
-    | .inl i => a i 0 = 0 ∧ strict i
-    | .inr pq => (0 < a pq.1 0 ∧ a pq.2 0 < 0) ∧ (strict pq.1 ∨ strict pq.2)
-  rcases ih a' b' strict' with ⟨x', hx'⟩ | ⟨W, hW_nn, hW_zero, hW_pos⟩
-  · left
-    let L : I → ℝ := fun i => (∑ j : Fin n, (a i j.succ : ℝ) * x' j) + (b i : ℝ)
-    have hzero_row : ∀ i : I, a i 0 = 0 → L i ≤ 0 ∧ (strict i → L i < 0) := by
-      intro i hz
-      have h := hx' (.inl i)
-      dsimp [a', b', strict'] at h
-      simp only [hz, ↓reduceIte] at h
-      exact ⟨h.1, fun hs => h.2 ⟨trivial, hs⟩⟩
-    have hpair_row : ∀ p q : I, 0 < a p 0 → a q 0 < 0 →
-        ((-a q 0 : ℝ) * L p + (a p 0 : ℝ) * L q ≤ 0) ∧
-        ((strict p ∨ strict q) → (-a q 0 : ℝ) * L p + (a p 0 : ℝ) * L q < 0) := by
-      intro p q hp hq
-      have h := hx' (.inr (p, q))
-      dsimp [a', b', strict'] at h
-      simp only [hp, hq, and_self, ↓reduceIte] at h
-      have hid :
-          (∑ j : Fin n, (((-a q 0) * a p j.succ + a p 0 * a q j.succ : ℚ) : ℝ) * x' j) +
-            (((-a q 0) * b p + a p 0 * b q : ℚ) : ℝ) =
-          (-a q 0 : ℝ) * L p + (a p 0 : ℝ) * L q := by
-        dsimp [L]
-        push_cast
-        simp only [add_mul, Finset.sum_add_distrib, mul_assoc, ← Finset.mul_sum]
-        ring
-      rw [hid] at h
-      exact ⟨h.1, fun hs => h.2 ⟨trivial, hs⟩⟩
-    let Pos : Finset I := Finset.univ.filter (fun p => 0 < a p 0)
-    let Neg : Finset I := Finset.univ.filter (fun q => a q 0 < 0)
-    let ub : I → ℝ := fun p => -L p / (a p 0 : ℝ)
-    let lb : I → ℝ := fun q => L q / (-a q 0 : ℝ)
-    have hlb_le_ub : ∀ p ∈ Pos, ∀ q ∈ Neg,
-        lb q ≤ ub p ∧ ((strict p ∨ strict q) → lb q < ub p) := by
-      intro p hp q hq
-      have hp0 : 0 < a p 0 := (Finset.mem_filter.mp hp).2
-      have hq0 : a q 0 < 0 := (Finset.mem_filter.mp hq).2
-      have hpR : (0 : ℝ) < (a p 0 : ℝ) := by exact_mod_cast hp0
-      have hqR : (0 : ℝ) < -(a q 0 : ℝ) := by
-        have : (a q 0 : ℝ) < 0 := by exact_mod_cast hq0
-        linarith
-      have hpr := hpair_row p q hp0 hq0
-      refine ⟨?_, ?_⟩
-      · dsimp [lb, ub]
-        rw [div_le_div_iff₀ hqR hpR]
-        linarith [hpr.1]
-      · intro hs
-        dsimp [lb, ub]
-        rw [div_lt_div_iff₀ hqR hpR]
-        linarith [hpr.2 hs]
-    have hex_x0 : ∃ x₀ : ℝ,
-        (∀ p ∈ Pos, x₀ ≤ ub p ∧ (strict p → x₀ < ub p)) ∧
-        (∀ q ∈ Neg, lb q ≤ x₀ ∧ (strict q → lb q < x₀)) := by
-      by_cases hPos : Pos.Nonempty
-      · obtain ⟨p₀, hp₀, hp_min⟩ := Finset.exists_min_image Pos ub hPos
-        by_cases hNeg : Neg.Nonempty
-        · obtain ⟨q₀, hq₀, hq_max⟩ := Finset.exists_max_image Neg lb hNeg
-          have hle0 : lb q₀ ≤ ub p₀ := (hlb_le_ub p₀ hp₀ q₀ hq₀).1
-          rcases lt_or_eq_of_le hle0 with hlt0 | heq0
-          · refine ⟨(lb q₀ + ub p₀) / 2, ?_, ?_⟩
-            · intro p hp
-              have h1 : ub p₀ ≤ ub p := hp_min p hp
-              exact ⟨by linarith, fun _ => by linarith⟩
-            · intro q hq
-              have h2 : lb q ≤ lb q₀ := hq_max q hq
-              exact ⟨by linarith, fun _ => by linarith⟩
-          · refine ⟨ub p₀, ?_, ?_⟩
-            · intro p hp
-              refine ⟨hp_min p hp, fun hsp => ?_⟩
-              rw [← heq0]
-              exact (hlb_le_ub p hp q₀ hq₀).2 (Or.inl hsp)
-            · intro q hq
-              refine ⟨(hq_max q hq).trans heq0.le, fun hsq => ?_⟩
-              exact (hlb_le_ub p₀ hp₀ q hq).2 (Or.inr hsq)
-        · refine ⟨ub p₀ - 1, ?_, ?_⟩
-          · intro p hp
-            have h1 : ub p₀ ≤ ub p := hp_min p hp
-            exact ⟨by linarith, fun _ => by linarith⟩
-          · intro q hq
-            exact False.elim (hNeg ⟨q, hq⟩)
-      · by_cases hNeg : Neg.Nonempty
-        · obtain ⟨q₀, hq₀, hq_max⟩ := Finset.exists_max_image Neg lb hNeg
-          refine ⟨lb q₀ + 1, ?_, ?_⟩
-          · intro p hp
-            exact False.elim (hPos ⟨p, hp⟩)
-          · intro q hq
-            have h2 : lb q ≤ lb q₀ := hq_max q hq
-            exact ⟨by linarith, fun _ => by linarith⟩
-        · refine ⟨0, ?_, ?_⟩
-          · intro p hp
-            exact False.elim (hPos ⟨p, hp⟩)
-          · intro q hq
-            exact False.elim (hNeg ⟨q, hq⟩)
-    obtain ⟨x₀, hx0_pos, hx0_neg⟩ := hex_x0
-    refine ⟨Fin.cons x₀ x', fun i => ?_⟩
-    rw [Fin.sum_univ_succ]
-    simp only [Fin.cons_zero, Fin.cons_succ]
-    rw [add_assoc]
-    change (a i 0 : ℝ) * x₀ + L i ≤ 0 ∧ (strict i → (a i 0 : ℝ) * x₀ + L i < 0)
-    rcases lt_trichotomy (a i 0) 0 with hneg | hzero | hpos
-    · have hiNeg : i ∈ Neg := Finset.mem_filter.mpr ⟨Finset.mem_univ i, hneg⟩
-      have hqR : (0 : ℝ) < -(a i 0 : ℝ) := by
-        have : (a i 0 : ℝ) < 0 := by exact_mod_cast hneg
-        linarith
-      obtain ⟨h1, h2⟩ := hx0_neg i hiNeg
-      dsimp [lb] at h1 h2
-      rw [div_le_iff₀ hqR] at h1
-      refine ⟨by linarith, fun hs => ?_⟩
-      have h2' := h2 hs
-      rw [div_lt_iff₀ hqR] at h2'
-      linarith
-    · have hzr : (a i 0 : ℝ) = 0 := by exact_mod_cast hzero
-      rw [hzr, zero_mul, zero_add]
-      exact hzero_row i hzero
-    · have hiPos : i ∈ Pos := Finset.mem_filter.mpr ⟨Finset.mem_univ i, hpos⟩
-      have hpR : (0 : ℝ) < (a i 0 : ℝ) := by exact_mod_cast hpos
-      obtain ⟨h1, h2⟩ := hx0_pos i hiPos
-      dsimp [ub] at h1 h2
-      rw [le_div_iff₀ hpR] at h1
-      refine ⟨by linarith, fun hs => ?_⟩
-      have h2' := h2 hs
-      rw [lt_div_iff₀ hpR] at h2'
-      linarith
-  · right
-    let W0 : I ⊕ (I × I) → ℚ := fun idx => if validIdx idx then W idx else 0
-    have hW0_nn : ∀ idx, 0 ≤ W0 idx := by
-      intro idx
-      dsimp [W0]
-      by_cases hv : validIdx idx
-      · simp [hv, hW_nn idx]
-      · simp [hv]
-    let w : I → ℚ := fun i =>
-      W0 (.inl i) +
-      (∑ q : I, W0 (.inr (i, q)) * (-a q 0)) +
-      (∑ p : I, W0 (.inr (p, i)) * (a p 0))
-    have hw_term2_nn : ∀ p q : I, 0 ≤ W0 (.inr (p, q)) * (-a q 0) := by
-      intro p q
-      by_cases hv : validIdx (.inr (p, q))
-      · exact mul_nonneg (hW0_nn (.inr (p, q))) (by linarith [hv.2])
-      · dsimp [W0]; simp [hv]
-    have hw_term3_nn : ∀ p q : I, 0 ≤ W0 (.inr (p, q)) * (a p 0) := by
-      intro p q
-      by_cases hv : validIdx (.inr (p, q))
-      · exact mul_nonneg (hW0_nn (.inr (p, q))) hv.1.le
-      · dsimp [W0]; simp [hv]
-    have hw_nn : ∀ i : I, 0 ≤ w i := by
-      intro i
-      exact add_nonneg
-        (add_nonneg (hW0_nn (.inl i)) (Finset.sum_nonneg (fun q _ => hw_term2_nn i q)))
-        (Finset.sum_nonneg (fun p _ => hw_term3_nn p i))
-    have hpull : ∀ f : I → ℚ,
-        (∑ i : I, w i * f i) =
-          (∑ i : I, W0 (.inl i) * f i) +
-          (∑ p : I, ∑ q : I, W0 (.inr (p, q)) * ((-a q 0) * f p + (a p 0) * f q)) := by
-      intro f
-      dsimp only [w]
-      simp_rw [add_mul, Finset.sum_add_distrib, Finset.sum_mul]
-      have hswap :
-          (∑ i : I, ∑ p : I, W0 (.inr (p, i)) * a p 0 * f i) =
-            ∑ p : I, ∑ q : I, W0 (.inr (p, q)) * a p 0 * f q :=
-        Finset.sum_comm
-      rw [hswap, add_assoc]
-      congr 1
-      rw [← Finset.sum_add_distrib]
-      apply Finset.sum_congr rfl
-      intro p _
-      rw [← Finset.sum_add_distrib]
-      apply Finset.sum_congr rfl
-      intro q _
-      ring
-    have hw_zero : ∀ j : Fin (n + 1), ∑ i : I, w i * a i j = 0 := by
-      intro j
-      cases j using Fin.cases with
-      | zero =>
-          rw [hpull (fun i => a i 0)]
-          have h1 : (∑ i : I, W0 (.inl i) * a i 0) = 0 := by
-            apply Finset.sum_eq_zero
-            intro i _
-            dsimp [W0, validIdx]
-            by_cases hz : a i 0 = 0 <;> simp [hz]
-          have h2 : (∑ p : I, ∑ q : I,
-              W0 (.inr (p, q)) * ((-a q 0) * a p 0 + (a p 0) * a q 0)) = 0 := by
-            apply Finset.sum_eq_zero
-            intro p _
-            apply Finset.sum_eq_zero
-            intro q _
-            ring
-          rw [h1, h2, add_zero]
-      | succ j =>
-          rw [hpull (fun i => a i j.succ)]
-          have heq_sum :
-              (∑ i : I, W0 (.inl i) * a i j.succ) +
-                (∑ p : I, ∑ q : I,
-                  W0 (.inr (p, q)) * ((-a q 0) * a p j.succ + (a p 0) * a q j.succ)) =
-              ∑ idx : I ⊕ (I × I), W idx * a' idx j := by
-            rw [Fintype.sum_sum_type, Fintype.sum_prod_type]
-            congr 1
-            · apply Finset.sum_congr rfl
-              intro i _
-              dsimp [W0, validIdx, a']
-              by_cases hz : a i 0 = 0 <;> simp [hz]
-            · apply Finset.sum_congr rfl
-              intro p _
-              apply Finset.sum_congr rfl
-              intro q _
-              dsimp [W0, validIdx, a']
-              by_cases hc : 0 < a p 0 ∧ a q 0 < 0
-              · simp [hc.1, hc.2]
-              · simp [hc]
-          rw [heq_sum, hW_zero j]
-    have hw_b_ge : (∑ idx : I ⊕ (I × I), W idx * b' idx) ≤ ∑ i : I, w i * b i := by
-      rw [hpull b, Fintype.sum_sum_type, Fintype.sum_prod_type]
-      apply add_le_add
-      · apply Finset.sum_le_sum
-        intro i _
-        dsimp [W0, validIdx, b']
-        by_cases hz : a i 0 = 0
-        · simp [hz]
-        · simp [hz]
-          linarith [hW_nn (.inl i)]
-      · apply Finset.sum_le_sum
-        intro p _
-        apply Finset.sum_le_sum
-        intro q _
-        dsimp [W0, validIdx, b']
-        by_cases hc : 0 < a p 0 ∧ a q 0 < 0
-        · simp [hc.1, hc.2]
-        · simp [hc]
-          linarith [hW_nn (.inr (p, q))]
-    refine ⟨w, hw_nn, hw_zero, ?_⟩
-    rcases hW_pos with hpos | ⟨hnn, idx, hst_idx, hW_idx⟩
-    · exact Or.inl (lt_of_lt_of_le hpos hw_b_ge)
-    · right
-      refine ⟨le_trans hnn hw_b_ge, ?_⟩
-      cases idx with
-      | inl i =>
-          dsimp [strict'] at hst_idx
-          have hW0_i : W0 (.inl i) = W (.inl i) := by
-            dsimp [W0, validIdx]; simp [hst_idx.1]
-          have hle_wi : W0 (.inl i) ≤ w i := by
-            dsimp [w]
-            have hs2 := Finset.sum_nonneg (s := (Finset.univ : Finset I))
-              (fun q _ => hw_term2_nn i q)
-            have hs3 := Finset.sum_nonneg (s := (Finset.univ : Finset I))
-              (fun p _ => hw_term3_nn p i)
-            linarith
-          exact ⟨i, hst_idx.2, lt_of_lt_of_le (by rwa [hW0_i]) hle_wi⟩
-      | inr pq =>
-          rcases pq with ⟨p, q⟩
-          dsimp [strict'] at hst_idx
-          have hW0_pq : W0 (.inr (p, q)) = W (.inr (p, q)) := by
-            dsimp [W0, validIdx]; simp [hst_idx.1.1, hst_idx.1.2]
-          have hW0_pos : 0 < W0 (.inr (p, q)) := by rwa [hW0_pq]
-          rcases hst_idx.2 with hsp | hsq
-          · have hterm_pos : 0 < W0 (.inr (p, q)) * (-a q 0) :=
-              mul_pos hW0_pos (by linarith [hst_idx.1.2])
-            have hsingle : W0 (.inr (p, q)) * (-a q 0) ≤
-                ∑ q' : I, W0 (.inr (p, q')) * (-a q' 0) :=
-              Finset.single_le_sum (fun q' _ => hw_term2_nn p q') (Finset.mem_univ q)
-            have hle_wp : (∑ q' : I, W0 (.inr (p, q')) * (-a q' 0)) ≤ w p := by
-              dsimp [w]
-              have h1 := hW0_nn (.inl p)
-              have h3 := Finset.sum_nonneg (s := (Finset.univ : Finset I))
-                (fun p' _ => hw_term3_nn p' p)
-              linarith
-            exact ⟨p, hsp, lt_of_lt_of_le hterm_pos (hsingle.trans hle_wp)⟩
-          · have hterm_pos : 0 < W0 (.inr (p, q)) * (a p 0) :=
-              mul_pos hW0_pos hst_idx.1.1
-            have hsingle : W0 (.inr (p, q)) * (a p 0) ≤
-                ∑ p' : I, W0 (.inr (p', q)) * (a p' 0) :=
-              Finset.single_le_sum (fun p' _ => hw_term3_nn p' q) (Finset.mem_univ p)
-            have hle_wq : (∑ p' : I, W0 (.inr (p', q)) * (a p' 0)) ≤ w q := by
-              dsimp [w]
-              have h1 := hW0_nn (.inl q)
-              have h2 := Finset.sum_nonneg (s := (Finset.univ : Finset I))
-                (fun q' _ => hw_term2_nn q q')
-              linarith
-            exact ⟨q, hsq, lt_of_lt_of_le hterm_pos (hsingle.trans hle_wq)⟩
 
-private lemma fourier_motzkin_fin (n : ℕ) :
-    ∀ {I : Type u} [Fintype I] (a : I → Fin n → ℚ) (b : I → ℚ) (strict : I → Prop),
-      (∃ x : Fin n → ℝ, ∀ i : I,
-        ((∑ j : Fin n, (a i j : ℝ) * x j) + (b i : ℝ) ≤ 0) ∧
-        (strict i → (∑ j : Fin n, (a i j : ℝ) * x j) + (b i : ℝ) < 0)) ∨
-      (∃ w : I → ℚ,
-        (∀ i : I, 0 ≤ w i) ∧
-        (∀ j : Fin n, ∑ i : I, w i * a i j = 0) ∧
-        (0 < ∑ i : I, w i * b i ∨
-          (0 ≤ ∑ i : I, w i * b i ∧ ∃ i : I, strict i ∧ 0 < w i))) := by
-  induction n with
-  | zero => exact fun a b strict => fourier_motzkin_zero a b strict
-  | succ n ih => exact fun a b strict => fourier_motzkin_step n ih a b strict
+lemma ok_false (z : ℝ) : OK (false = true) z ↔ 0 ≤ z :=
+  ⟨And.left, fun h => ⟨h, fun h' => by cases h'⟩⟩
+lemma ok_true (z : ℝ) : OK (true = true) z ↔ 0 < z :=
+  ⟨fun h => h.2 rfl, fun h => ⟨h.le, fun _ => h⟩⟩
 
-private lemma dual_sound_local {D : Type*} [Fintype D] (S : Finset (Row D)) :
-    DualCertificate S → ¬ Feasible S := by
-  rintro ⟨w, hw, ha, hb⟩ ⟨x, hx⟩
-  have hid : (∑ r ∈ S, (w r : ℝ) * r.value x) = ((∑ r ∈ S, w r * r.b : ℚ) : ℝ) := by
-    have ha' : ∀ j : D, ∑ r ∈ S, (w r : ℝ) * (r.a j : ℝ) = 0 := by
-      intro j; exact_mod_cast ha j
-    have hzero : (∑ r ∈ S, ∑ j : D, (w r : ℝ) * ((r.a j : ℝ) * x j)) = 0 := by
-      rw [Finset.sum_comm]
-      apply Finset.sum_eq_zero
-      intro j _
-      simp_rw [← mul_assoc]
-      rw [← Finset.sum_mul, ha' j, zero_mul]
-    simp only [Row.value, mul_add, Finset.mul_sum, Finset.sum_add_distrib]
-    rw [hzero, zero_add]
-    push_cast
-    rfl
-  have hterm : ∀ r ∈ S, (w r : ℝ) * r.value x ≤ 0 := by
-    intro r hr
-    have hw' : 0 ≤ (w r : ℝ) := by exact_mod_cast hw r hr
-    exact mul_nonpos_of_nonneg_of_nonpos hw' (hx r hr).1
-  rcases hb with hp | ⟨hn, r, hr, hs, hwpos⟩
-  · have hsum := Finset.sum_nonpos hterm
-    have hp' : 0 < ((∑ r ∈ S, w r * r.b : ℚ) : ℝ) := by exact_mod_cast hp
+
+variable {D : Type} [Fintype D]
+
+
+private lemma line {I : Type} (W : Finset I) (a b : I → ℚ) (s : I → Prop)
+    (hz : ∀ i ∈ W, a i = 0 → OK (s i) (b i))
+    (hp : ∀ i ∈ W, ∀ j ∈ W, 0 < a i → a j < 0 →
+      OK (s i ∨ s j) (-a j * b i + a i * b j)) :
+    ∃ t : ℚ, ∀ i ∈ W, OK (s i) (a i * t + b i) := by
+  let L := W.filter fun i => 0 < a i
+  let U := W.filter fun i => a i < 0
+  let l : I → ℚ := fun i => -b i / a i
+  let u : I → ℚ := fun i => b i / -a i
+  have cross (i : I) (hi : i ∈ L) (j : I) (hj : j ∈ U) :
+      l i ≤ u j ∧ (s i ∨ s j → l i < u j) := by
+    obtain ⟨wi, ai⟩ := mem_filter.mp hi
+    obtain ⟨wj, aj⟩ := mem_filter.mp hj
+    have h := hp i wi j wj ai aj
+    change -b i / a i ≤ b j / -a j ∧
+      (s i ∨ s j → -b i / a i < b j / -a j)
+    refine ⟨(div_le_div_iff₀ ai (neg_pos.mpr aj)).mpr ?_,
+      fun hs => (div_lt_div_iff₀ ai (neg_pos.mpr aj)).mpr ?_⟩
+    · linarith only [h.1]
+    · linarith only [h.2 hs]
+  suffices ∃ t : ℚ, (∀ i ∈ L, l i ≤ t ∧ (s i → l i < t)) ∧
+      (∀ j ∈ U, t ≤ u j ∧ (s j → t < u j)) by
+    obtain ⟨t, hl, hu⟩ := this
+    refine ⟨t, fun i hi => ?_⟩
+    rcases lt_trichotomy (a i) 0 with h | h | h
+    · have g := hu i (mem_filter.mpr ⟨hi, h⟩)
+      have hn := neg_pos.mpr h
+      refine ⟨?_, fun hs => ?_⟩
+      · linarith only [(le_div_iff₀ hn).mp g.1]
+      · linarith only [(lt_div_iff₀ hn).mp (g.2 hs)]
+    · simpa only [h, zero_mul, zero_add] using hz i hi h
+    · have g := hl i (mem_filter.mpr ⟨hi, h⟩)
+      refine ⟨?_, fun hs => ?_⟩
+      · linarith only [(div_le_iff₀ h).mp g.1]
+      · linarith only [(div_lt_iff₀ h).mp (g.2 hs)]
+  by_cases hL : L.Nonempty
+  · obtain ⟨i, hi, hm⟩ := exists_max_image L l hL
+    by_cases hU : U.Nonempty
+    · obtain ⟨j, hj, hn⟩ := exists_min_image U u hU
+      have hij := (cross i hi j hj).1
+      refine ⟨(l i + u j) / 2, fun k hk => ⟨?_, fun hs => ?_⟩,
+        fun k hk => ⟨?_, fun hs => ?_⟩⟩
+      · linarith only [hm k hk, hij]
+      · linarith only [hm k hk, (cross k hk j hj).2 (Or.inl hs)]
+      · linarith only [hn k hk, hij]
+      · linarith only [hn k hk, (cross i hi k hk).2 (Or.inr hs)]
+    · exact ⟨l i + 1,
+        fun k hk => ⟨by linarith only [hm k hk],
+          fun _ => by linarith only [hm k hk]⟩,
+        fun k hk => (hU ⟨k, hk⟩).elim⟩
+  · by_cases hU : U.Nonempty
+    · obtain ⟨j, hj, hn⟩ := exists_min_image U u hU
+      exact ⟨u j - 1, fun k hk => (hL ⟨k, hk⟩).elim,
+        fun k hk => ⟨by linarith only [hn k hk],
+          fun _ => by linarith only [hn k hk]⟩⟩
+    · exact ⟨0, fun k hk => (hL ⟨k, hk⟩).elim,
+        fun k hk => (hU ⟨k, hk⟩).elim⟩
+
+private lemma castSum {ι : Type} (s : Finset ι) (f : ι → ℚ) :
+    ((∑ i ∈ s, f i : ℚ) : ℝ) = ∑ i ∈ s, (f i : ℝ) :=
+  map_sum (Rat.castHom ℝ) _ s
+
+private lemma weighted (S : Finset (Row D)) (w : Weight D) (x : D → ℝ) :
+    ∑ r ∈ S, (w r : ℝ) * r.value x
+      = (∑ i, (A S w i : ℝ) * x i) + (B S w : ℝ) := by
+  simp only [Row.value, A, B, castSum, Rat.cast_mul, mul_add,
+    Finset.sum_add_distrib, Finset.mul_sum, Finset.sum_mul]
+  rw [Finset.sum_comm]
+  congr 1
+  exact Finset.sum_congr rfl fun _ _ =>
+    Finset.sum_congr rfl fun _ _ => by ring
+
+theorem motzkin_sound (S : Finset (Row D)) (h : DualCertificate S) :
+    ¬ Feasible S := by
+  rintro ⟨x, hx⟩
+  obtain ⟨w, hw, hA, hB⟩ := h
+  have key := weighted S w x
+  simp only [hA, Rat.cast_zero, zero_mul, Finset.sum_const_zero, zero_add] at key
+  have term : ∀ r ∈ S, 0 ≤ (w r : ℝ) * r.value x := fun r hr =>
+    mul_nonneg (Rat.cast_nonneg.mpr (hw r hr)) (hx r hr).1
+  have hsum : 0 ≤ ∑ r ∈ S, (w r : ℝ) * r.value x := Finset.sum_nonneg term
+  rcases hB with hB | ⟨hB, r, hr, hs, hpos⟩
+  · have hB' : (B S w : ℝ) < 0 := by exact_mod_cast hB
     linarith
-  · have hw' : 0 < (w r : ℝ) := by exact_mod_cast hwpos
-    have hneg : (w r : ℝ) * r.value x < 0 := mul_neg_of_pos_of_neg hw' ((hx r hr).2 hs)
-    have hsum : (∑ r' ∈ S, (w r' : ℝ) * r'.value x) < ∑ _r' ∈ S, (0 : ℝ) :=
-      Finset.sum_lt_sum hterm ⟨r, hr, hneg⟩
-    simp only [Finset.sum_const_zero] at hsum
-    have hn' : 0 ≤ ((∑ r' ∈ S, w r' * r'.b : ℚ) : ℝ) := by exact_mod_cast hn
+  · have hlt : 0 < (w r : ℝ) * r.value x :=
+      mul_pos (Rat.cast_pos.mpr hpos) ((hx r hr).2 hs)
+    have hle : (w r : ℝ) * r.value x ≤ ∑ r ∈ S, (w r : ℝ) * r.value x :=
+      Finset.single_le_sum term hr
+    have hB' : (B S w : ℝ) ≤ 0 := by exact_mod_cast hB
     linarith
 
-private lemma motzkin_iff_local {D : Type*} [Fintype D] (S : Finset (Row D)) :
-    ¬ Feasible S ↔ DualCertificate S := by
-  refine ⟨?_, dual_sound_local S⟩
-  intro hnfeas
-  let eD : D ≃ Fin (Fintype.card D) := Fintype.equivFin D
-  let a_fin : {r // r ∈ S} → Fin (Fintype.card D) → ℚ := fun r j => r.1.a (eD.symm j)
-  let b_fin : {r // r ∈ S} → ℚ := fun r => r.1.b
-  let st_fin : {r // r ∈ S} → Prop := fun r => r.1.strict
-  rcases fourier_motzkin_fin (Fintype.card D) a_fin b_fin st_fin with ⟨xf, hxf⟩ | ⟨wf, hwnn, hwz, hwp⟩
-  · exfalso
-    apply hnfeas
-    refine ⟨fun d => xf (eD d), fun r hr => ?_⟩
-    have hrow := hxf ⟨r, hr⟩
-    have hval : r.value (fun d => xf (eD d)) =
-        (∑ j : Fin (Fintype.card D), (a_fin ⟨r, hr⟩ j : ℝ) * xf j) + (r.b : ℝ) := by
-      unfold Row.value
-      congr 1
-      rw [← Equiv.sum_comp eD.symm]
-      apply Finset.sum_congr rfl
-      intro j _
-      simp [a_fin]
-    unfold Row.Holds
-    rw [hval]
-    exact hrow
-  · let w : Row D → ℚ := fun r => if hr : r ∈ S then wf ⟨r, hr⟩ else 0
-    have hattach : ∀ g : Row D → ℚ,
-        (∑ r ∈ S, w r * g r) = ∑ x : {r // r ∈ S}, wf x * g x.1 := by
-      intro g
-      rw [← Finset.sum_attach S]
-      apply Finset.sum_congr rfl
-      intro x _
-      simp [w, x.2]
-    refine ⟨w, ?_, ?_, ?_⟩
-    · intro r hr
-      simp [w, hr, hwnn ⟨r, hr⟩]
-    · intro d
-      rw [hattach (fun r => r.a d)]
-      have hd : d = eD.symm (eD d) := (eD.symm_apply_apply d).symm
-      conv_lhs => arg 2; ext x; rw [hd]
-      exact hwz (eD d)
-    · rw [hattach (fun r => r.b)]
-      rcases hwp with hpos | ⟨hnn, ⟨r, hr⟩, hst, hwpos⟩
-      · exact Or.inl hpos
-      · refine Or.inr ⟨hnn, r, hr, hst, ?_⟩
-        simp [w, hr, hwpos]
+theorem feasible_of_feasibleQ (S : Finset (Row D)) (h : FeasibleQ S) :
+    Feasible S := by
+  obtain ⟨x, hx⟩ := h
+  refine ⟨fun i => (x i : ℝ), fun r hr => ?_⟩
+  have hv : r.value (fun i => (x i : ℝ))
+      = (((∑ i, r.a i * x i) + r.b : ℚ) : ℝ) := by
+    simp only [Row.value, Rat.cast_add, castSum, Rat.cast_mul]
+  obtain ⟨h0, h1⟩ := hx r hr
+  unfold Row.holds OK
+  rw [hv]
+  exact ⟨Rat.cast_nonneg.mpr h0, fun hs => Rat.cast_pos.mpr (h1 hs)⟩
 
-private def BoundLocal (p : Prop) (z : ℝ) : Prop := z ≤ 0 ∧ (p → z < 0)
+private def admissible (S : Finset (Row D)) (J : Finset D) (w : Weight D) : Prop :=
+  (∀ r ∈ S, 0 ≤ w r) ∧ ∀ i, i ∉ J → A S w i = 0
+private def evQ (S : Finset (Row D)) (w : Weight D) (x : D → ℚ) : ℚ :=
+  (∑ i, A S w i * x i) + B S w
 
-private lemma opposite_holds_iff {D : Type*} [Fintype D] (f : Row D) (p : Prop) (x : D → ℝ) :
-    (opposite f p).Holds x ↔ ¬ BoundLocal p (f.value x) := by
-  have hop : (opposite f p).value x = -f.value x := by
-    simp only [Row.value, opposite, Rat.cast_neg, neg_mul, Finset.sum_neg_distrib]
+private lemma fm (S : Finset (Row D)) (hd : ¬ DualCertificate S)
+    (J : Finset D) :
+    ∀ W : Finset (Weight D), ∃ x : D → ℚ, ∀ w ∈ W,
+      admissible S J w → OK (Used S w) (evQ S w x) := by
+  induction J using Finset.induction_on with
+  | empty =>
+    intro W
+    refine ⟨fun _ => 0, fun w _ hw => ?_⟩
+    simp only [evQ, mul_zero, sum_const_zero, zero_add]
+    have ha : ∀ i, A S w i = 0 := fun i => hw.2 i (notMem_empty i)
+    exact ⟨le_of_not_gt fun h => hd ⟨w, hw.1, ha, .inl h⟩,
+      fun hu => lt_of_not_ge fun h => hd ⟨w, hw.1, ha, .inr ⟨h, hu⟩⟩⟩
+  | @insert i J hi ih =>
+    intro W
+    let mix (w v : Weight D) : Weight D :=
+      fun r => -A S v i * w r + A S w i * v r
+    let T := W ∪ W.biUnion (fun w => W.image (mix w))
+    obtain ⟨x, hx⟩ := ih T
+    let V := W.filter (admissible S (insert i J))
+    have hz (w : Weight D) (hw : w ∈ V) (ha : A S w i = 0) :
+        OK (Used S w) (evQ S w x) := by
+      obtain ⟨hm, hn, hc⟩ := mem_filter.mp hw
+      refine hx w (mem_union.mpr (.inl hm)) ⟨hn, fun j hj => ?_⟩
+      by_cases hji : j = i
+      · exact hji.symm ▸ ha
+      · exact hc j (by simp [hji, hj])
+    have hp (w : Weight D) (hw : w ∈ V) (v : Weight D) (hv : v ∈ V)
+        (pw : 0 < A S w i) (nv : A S v i < 0) :
+        OK (Used S w ∨ Used S v)
+          (-A S v i * evQ S w x + A S w i * evQ S v x) := by
+      obtain ⟨wm, wn, wc⟩ := mem_filter.mp hw
+      obtain ⟨vm, vn, vc⟩ := mem_filter.mp hv
+      have lin (c : Row D → ℚ) :
+          (∑ r ∈ S, mix w v r * c r) =
+          -A S v i * (∑ r ∈ S, w r * c r) +
+            A S w i * (∑ r ∈ S, v r * c r) := by
+        simp only [mix, add_mul, sum_add_distrib, Finset.mul_sum, mul_assoc]
+      have ha (j : D) : A S (mix w v) j =
+          -A S v i * A S w j + A S w i * A S v j :=
+        lin (fun r => r.a j)
+      have hb : B S (mix w v) =
+          -A S v i * B S w + A S w i * B S v := lin Row.b
+      have hm : mix w v ∈ T :=
+        mem_union.mpr (.inr (mem_biUnion.mpr
+          ⟨w, wm, mem_image.mpr ⟨v, vm, rfl⟩⟩))
+      have hn (r) (hr : r ∈ S) : 0 ≤ mix w v r :=
+        add_nonneg (mul_nonneg (neg_pos.mpr nv).le (wn r hr))
+          (mul_nonneg pw.le (vn r hr))
+      have hc (j) (hj : j ∉ J) : A S (mix w v) j = 0 := by
+        rw [ha]
+        by_cases hji : j = i
+        · subst j
+          ring
+        · have hj' : j ∉ insert i J := by simp [hji, hj]
+          rw [wc j hj', vc j hj']
+          ring
+      have he : evQ S (mix w v) x =
+          -A S v i * evQ S w x + A S w i * evQ S v x := by
+        unfold evQ
+        rw [hb]
+        simp only [ha, add_mul, sum_add_distrib, mul_add,
+          Finset.mul_sum, mul_assoc]
+        <;> ring
+      have hh := hx (mix w v) hm ⟨hn, hc⟩
+      rw [he] at hh
+      refine ⟨hh.1, fun hu => hh.2 ?_⟩
+      rcases hu with ⟨r, hr, hs, hp'⟩ | ⟨r, hr, hs, hp'⟩
+      · exact ⟨r, hr, hs, add_pos_of_pos_of_nonneg
+          (mul_pos (neg_pos.mpr nv) hp') (mul_nonneg pw.le (vn r hr))⟩
+      · exact ⟨r, hr, hs, add_pos_of_nonneg_of_pos
+          (mul_nonneg (neg_pos.mpr nv).le (wn r hr)) (mul_pos pw hp')⟩
+    obtain ⟨t, ht⟩ := line V (fun w => A S w i)
+      (fun w => evQ S w x) (Used S) hz hp
+    refine ⟨fun j => (if j = i then t else 0) + x j, fun w hw hw' => ?_⟩
+    have h := ht w (mem_filter.mpr ⟨hw, hw'⟩)
+    simpa [evQ, mul_add, Finset.sum_add_distrib, mul_ite, add_assoc] using h
+
+private lemma primal_of_no_dual (S : Finset (Row D))
+    (hd : ¬ DualCertificate S) : FeasibleQ S := by
+  let e (r : Row D) : Weight D := fun s => if s = r then 1 else 0
+  obtain ⟨x, hx⟩ := fm S hd univ (S.image e)
+  refine ⟨x, fun r hr => ?_⟩
+  have hn : admissible S univ (e r) := by
+    refine ⟨fun s _ => ?_, fun i hi => (hi (mem_univ i)).elim⟩
+    unfold e
+    split <;> norm_num
+  have h := hx (e r) (mem_image.mpr ⟨r, hr, rfl⟩) hn
+  have ha (i : D) : A S (e r) i = r.a i := by
+    simp [A, e, ite_mul, hr]
+  have hb : B S (e r) = r.b := by simp [B, e, ite_mul, hr]
+  simp only [evQ, ha, hb] at h
+  exact ⟨h.1, fun hs => h.2 ⟨r, hr, hs, by simp [e]⟩⟩
+
+theorem rational_motzkin_transposition_iff (S : Finset (Row D)) :
+    (¬ Feasible S ↔ DualCertificate S) ∧ (Feasible S ↔ FeasibleQ S) := by
+  refine ⟨⟨fun hn => ?_, motzkin_sound S⟩,
+    ⟨fun hf => primal_of_no_dual S (fun hd => motzkin_sound S hd hf),
+      feasible_of_feasibleQ S⟩⟩
+  by_contra hd
+  exact hn (feasible_of_feasibleQ S (primal_of_no_dual S hd))
+
+theorem dual_iff (S : Finset (Row D)) : DualCertificate S ↔ ¬ Feasible S :=
+  (rational_motzkin_transposition_iff S).1.symm
+
+lemma fits_insert (r : Row D) (S : Finset (Row D)) (x : D → ℝ) :
+    Fits (insert r S) x ↔ r.holds x ∧ Fits S x := by
+  simp only [Fits, mem_insert, forall_eq_or_imp]
+
+-- Finite failure sets and the exact sensor bridge.
+
+private lemma miss_two {I : Type} (s : Finset I) (p r t : I → Prop)
+    (h : ∀ i ∈ s, p i → r i → t i) :
+    (miss s t).card ≤ (miss s p).card + (miss s r).card := by
+  refine le_trans (card_le_card ?_) (card_union_le (miss s p) (miss s r))
+  intro i hi
+  obtain ⟨hi, hn⟩ := mem_filter.mp hi
+  by_cases hp : p i
+  · exact mem_union.mpr (.inr (mem_filter.mpr
+      ⟨hi, fun hr => hn (h i hi hp hr)⟩))
+  · exact mem_union.mpr (.inl (mem_filter.mpr ⟨hi, hp⟩))
+
+private lemma agreement {I : Type} [Fintype I] (p : I → Prop) (n : ℕ) :
+    (miss univ p).card ≤ n ↔
+      ∃ G : Finset I, Fintype.card I ≤ G.card + n ∧ ∀ i ∈ G, p i := by
+  let C := miss univ p
+  have he := card_sdiff_add_card_eq_card
+    (show C ⊆ (univ : Finset I) from subset_univ C)
+  rw [card_univ] at he
+  change C.card ≤ n ↔ _
+  constructor
+  · intro h
+    refine ⟨univ \ C, by omega, fun i hi => ?_⟩
+    by_contra hn
+    exact (mem_sdiff.mp hi).2 (mem_filter.mpr ⟨mem_univ i, hn⟩)
+  · rintro ⟨G, hg, hp⟩
+    have hs : G ⊆ univ \ C := by
+      intro i hi
+      exact mem_sdiff.mpr ⟨mem_univ i,
+        fun hc => (mem_filter.mp hc).2 (hp i hi)⟩
+    have hc := card_le_card hs
+    omega
+
+private lemma shrink {I : Type} (C : Finset I) : ∀ n ≤ C.card, ∃ t ⊆ C, t.card = n := by
+  induction C using Finset.induction_on with
+  | empty =>
+    intro n hn
+    rw [card_empty] at hn
+    exact ⟨∅, Finset.Subset.refl _, by rw [card_empty]; omega⟩
+  | @insert a C _ ih =>
+    intro n hn
+    have h1 := card_insert_le a C
+    by_cases h : n ≤ C.card
+    · obtain ⟨t, ht, hc⟩ := ih n h
+      exact ⟨t, Finset.Subset.trans ht (subset_insert a C), hc⟩
+    · exact ⟨insert a C, Finset.Subset.refl _, by omega⟩
+
+private lemma mid_close (a b e : ℝ) (h : |a - b| ≤ 2 * e) :
+    |(a + b) / 2 - a| ≤ e ∧ |(a + b) / 2 - b| ≤ e := by
+  obtain ⟨h1, h2⟩ := abs_le.mp h
+  exact ⟨abs_le.mpr ⟨by linarith, by linarith⟩, abs_le.mpr ⟨by linarith, by linarith⟩⟩
+
+variable {M : ℕ}
+
+
+theorem sensor_bridge (h : Fin M → Row D) (ε : Fin M → ℚ) (q : ℕ)
+    (hε : ∀ i, 0 ≤ ε i) (u v : D → ℝ) :
+    (∃ y, Consistent_q h ε q u y ∧ Consistent_q h ε q v y) ↔
+      (conflicts2eps h ε u v).card ≤ 2 * q := by
+  constructor
+  · rintro ⟨y, hu, hv⟩
+    have hb := miss_two univ (clean h ε u y) (clean h ε v y)
+      (agrees h ε u v) (by
+        intro i _ hi hj
+        obtain ⟨a, b⟩ := abs_le.mp hi
+        obtain ⟨c, d⟩ := abs_le.mp hj
+        exact abs_le.mpr ⟨by linarith, by linarith⟩)
+    unfold Consistent_q at hu hv
+    unfold conflicts2eps
+    omega
+  · intro hc
+    obtain ⟨C1, h1, hc1⟩ := shrink (conflicts2eps h ε u v)
+      (min q (conflicts2eps h ε u v).card) (min_le_right _ _)
+    have hsd := card_sdiff_add_card_eq_card h1
+    have hm (i : Fin M) (hi : ¬ agrees h ε u v i) : i ∈ conflicts2eps h ε u v :=
+      mem_filter.mpr ⟨mem_univ i, hi⟩
+    have e0 (i : Fin M) : (0 : ℝ) ≤ ε i := by exact_mod_cast hε i
+    refine ⟨fun i => if i ∈ C1 then (h i).value u else if agrees h ε u v i
+      then ((h i).value u + (h i).value v) / 2 else (h i).value v, ?_, ?_⟩
+    · unfold Consistent_q
+      refine le_trans (card_le_card ?_)
+        (show (conflicts2eps h ε u v \ C1).card ≤ q by omega)
+      intro i hi
+      by_contra hx
+      apply (mem_filter.mp hi).2
+      simp only [clean]
+      split_ifs with a1 a2
+      · rw [sub_self, abs_zero]; exact e0 i
+      · exact (mid_close _ _ _ a2).1
+      · exact absurd (mem_sdiff.mpr ⟨hm i a2, a1⟩) hx
+    · unfold Consistent_q
+      refine le_trans (card_le_card ?_) (show C1.card ≤ q by omega)
+      intro i hi
+      by_contra hx
+      apply (mem_filter.mp hi).2
+      simp only [clean, if_neg hx]
+      by_cases ha : agrees h ε u v i
+      · rw [if_pos ha]
+        exact (mid_close _ _ _ ha).2
+      · rw [if_neg ha, sub_self, abs_zero]
+        exact e0 i
+
+-- Threshold rows.
+
+lemma upper_holds (c : ℚ) (r : Row D) (x : D → ℝ) :
+    (upper c r).holds x ↔ r.value x ≤ (c : ℝ) := by
+  have hv : (upper c r).value x = (c : ℝ) - r.value x := by
+    simp only [Row.value, upper, Rat.cast_neg, Rat.cast_sub, neg_mul, Finset.sum_neg_distrib]
     ring
-  unfold Row.Holds BoundLocal
-  rw [hop]
+  show OK (false = true) _ ↔ _
+  rw [ok_false, hv, sub_nonneg]
+
+lemma lower_holds (c : ℚ) (r : Row D) (x : D → ℝ) :
+    (lower c r).holds x ↔ (c : ℝ) < r.value x := by
+  have hv : (lower c r).value x = r.value x - (c : ℝ) := by
+    simp only [Row.value, lower, Rat.cast_sub]; ring
+  show OK (true = true) _ ↔ _
+  rw [ok_true, hv, sub_pos]
+
+lemma gap_holds (L H : Row D) (x : D → ℝ) :
+    (gap L H).holds x ↔ H.value x < L.value x := by
+  have hv : (gap L H).value x = L.value x - H.value x := by
+    simp only [Row.value, gap, Rat.cast_sub, sub_mul, Finset.sum_sub_distrib]; ring
+  show OK (true = true) _ ↔ _
+  rw [ok_true, hv, sub_pos]
+
+-- Paired systems on `D ⊕ D`.
+
+lemma liftL_holds (r : Row D) (z : D ⊕ D → ℝ) :
+    (liftL r).holds z ↔ r.holds (fun i => z (.inl i)) := by
+  have hv : (liftL r).value z = r.value (fun i => z (.inl i)) := by
+    simp only [Row.value, liftL, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
+      Pi.zero_apply, Rat.cast_zero, zero_mul, Finset.sum_const_zero, add_zero, zero_add]
+  show OK (r.strict = true) _ ↔ OK (r.strict = true) _
+  rw [hv]
+
+lemma liftR_holds (r : Row D) (z : D ⊕ D → ℝ) :
+    (liftR r).holds z ↔ r.holds (fun i => z (.inr i)) := by
+  have hv : (liftR r).value z = r.value (fun i => z (.inr i)) := by
+    simp only [Row.value, liftR, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
+      Pi.zero_apply, Rat.cast_zero, zero_mul, Finset.sum_const_zero, add_zero, zero_add]
+  show OK (r.strict = true) _ ↔ OK (r.strict = true) _
+  rw [hv]
+
+lemma agree_holds (r : Row D) (e : ℚ) (z : D ⊕ D → ℝ) :
+    ((agreeHi r (2 * e)).holds z ∧ (agreeLo r (2 * e)).holds z) ↔
+      |r.value (fun i => z (.inl i)) - r.value (fun i => z (.inr i))| ≤ 2 * (e : ℝ) := by
+  have hH : (agreeHi r (2 * e)).value z = 2 * (e : ℝ) -
+      (r.value (fun i => z (.inl i)) - r.value (fun i => z (.inr i))) := by
+    simp only [Row.value, agreeHi, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
+      Rat.cast_neg, neg_mul, Finset.sum_neg_distrib]
+    push_cast; ring
+  have hL : (agreeLo r (2 * e)).value z = 2 * (e : ℝ) +
+      (r.value (fun i => z (.inl i)) - r.value (fun i => z (.inr i))) := by
+    simp only [Row.value, agreeLo, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
+      Rat.cast_neg, neg_mul, Finset.sum_neg_distrib]
+    push_cast; ring
+  show (OK (false = true) _ ∧ OK (false = true) _) ↔ _
+  rw [ok_false, ok_false, hH, hL, abs_le]
   constructor
-  · rintro ⟨hn, hs⟩ ⟨hle, hlt⟩
-    by_cases hp : p
-    · linarith [hlt hp]
-    · linarith [hs hp]
-  · intro h
-    refine ⟨?_, ?_⟩
-    · by_contra hgt
-      exact h ⟨by linarith, fun _ => by linarith⟩
-    · intro hnp
-      by_contra hge
-      exact h ⟨by linarith, fun hp => (hnp hp).elim⟩
+  · rintro ⟨h1, h2⟩; constructor <;> linarith
+  · rintro ⟨h1, h2⟩; constructor <;> linarith
 
-private lemma union_bound_iff_dual {D K : Type*} [Fintype D]
-    (S : K → Finset (Row D)) (f : K → Row D) (p : Prop) :
-    (∀ z ∈ UnionValues S f, BoundLocal p z) ↔
-      ∀ k : K, DualCertificate (insert (opposite (f k) p) (S k)) := by
-  have hcell : ∀ k : K,
-      (∀ x : D → ℝ, (∀ r ∈ S k, r.Holds x) → BoundLocal p ((f k).value x)) ↔
-        ¬ Feasible (insert (opposite (f k) p) (S k)) := by
-    intro k
-    constructor
-    · intro h ⟨x, hx⟩
-      have ho := hx (opposite (f k) p) (Finset.mem_insert_self _ _)
-      have hs : ∀ r ∈ S k, r.Holds x :=
-        fun r hr => hx r (Finset.mem_insert.mpr (Or.inr hr))
-      exact (opposite_holds_iff (f k) p x).mp ho (h x hs)
-    · intro hn x hx
-      by_contra hb
-      apply hn
-      refine ⟨x, fun r hr => ?_⟩
-      rcases Finset.mem_insert.mp hr with rfl | hm
-      · exact (opposite_holds_iff (f k) p x).mpr hb
-      · exact hx r hm
+
+lemma fits_pair (U V : Finset (Row D)) (h : Fin M → Row D) (ε : Fin M → ℚ)
+    (G : Finset (Fin M)) (z : D ⊕ D → ℝ) :
+    Fits (pairSys U V h ε G) z ↔ Fits U (fun i => z (.inl i)) ∧
+      Fits V (fun i => z (.inr i)) ∧
+      ∀ i ∈ G, agrees h ε (fun j => z (.inl j)) (fun j => z (.inr j)) i := by
+  unfold Fits pairSys
   constructor
-  · intro h k
-    rw [← motzkin_iff_local, ← hcell k]
-    intro x hx
-    exact h ((f k).value x) ⟨k, x, hx, rfl⟩
-  · rintro h z ⟨k, x, hx, hval⟩
-    rw [← hval]
-    exact ((hcell k).mpr ((motzkin_iff_local _).mpr (h k))) x hx
+  · intro hz
+    refine ⟨fun r hr => (liftL_holds r z).mp (hz _ ?_),
+      fun r hr => (liftR_holds r z).mp (hz _ ?_),
+      fun i hi => (agree_holds (h i) (ε i) z).mp ⟨hz _ ?_, hz _ ?_⟩⟩
+    · exact mem_union_left _ (mem_union_left _ (mem_image_of_mem _ hr))
+    · exact mem_union_left _ (mem_union_right _ (mem_image_of_mem _ hr))
+    · exact mem_union_right _ (mem_biUnion.mpr ⟨i, hi, mem_insert_self _ _⟩)
+    · exact mem_union_right _
+        (mem_biUnion.mpr ⟨i, hi, mem_insert_of_mem (mem_singleton_self _)⟩)
+  · rintro ⟨hu, hv, hg⟩ r hr
+    rcases mem_union.mp hr with hr | hr
+    · rcases mem_union.mp hr with hr | hr
+      · obtain ⟨s, hs, rfl⟩ := mem_image.mp hr
+        exact (liftL_holds s z).mpr (hu s hs)
+      · obtain ⟨s, hs, rfl⟩ := mem_image.mp hr
+        exact (liftR_holds s z).mpr (hv s hs)
+    · obtain ⟨i, hi, hr⟩ := mem_biUnion.mp hr
+      have hb := (agree_holds (h i) (ε i) z).mpr (hg i hi)
+      rcases mem_insert.mp hr with rfl | hr
+      · exact hb.1
+      · rw [mem_singleton.mp hr]; exact hb.2
 
-private lemma shifted_bound_local_iff (S : Set ℝ) (t : ℝ) (p : Prop) :
-    (∀ z ∈ shifted S t, BoundLocal p z) ↔ (∀ a ∈ S, a ≤ t) ∧ (p → t ∉ S) := by
-  unfold BoundLocal shifted
+theorem pair_dual (U V : Finset (Row D)) (h : Fin M → Row D) (ε : Fin M → ℚ) (q : ℕ)
+    (hε : ∀ i, 0 ≤ ε i) :
+    (∀ G : Finset (Fin M), M ≤ G.card + 2 * q → DualCertificate (pairSys U V h ε G)) ↔
+      ∀ (u v : D → ℝ) (y : Fin M → ℝ), Fits U u → Fits V v →
+        Consistent_q h ε q u y → Consistent_q h ε q v y → False := by
   constructor
-  · intro h
-    refine ⟨fun a ha => ?_, fun hp ht => ?_⟩
-    · linarith [(h (a - t) ⟨a, ha, rfl⟩).1]
-    · linarith [(h (t - t) ⟨t, ht, rfl⟩).2 hp]
-  · rintro ⟨hu, hn⟩ _ ⟨a, ha, rfl⟩
-    have hle := hu a ha
-    refine ⟨by linarith, fun hp => ?_⟩
-    have hne : a ≠ t := fun he => hn hp (he ▸ ha)
-    have hlt := lt_of_le_of_ne hle hne
-    linarith
+  · intro hd u v y hu hv hcu hcv
+    have hc := (sensor_bridge h ε q hε u v).mp ⟨y, hcu, hcv⟩
+    obtain ⟨G, hg, hG⟩ := (agreement (agrees h ε u v) (2 * q)).mp hc
+    exact (dual_iff _).mp (hd G (by simpa only [Fintype.card_fin] using hg))
+      ⟨Sum.elim u v, (fits_pair U V h ε G _).mpr ⟨hu, hv, hG⟩⟩
+  · intro hn G hg
+    rw [dual_iff]
+    rintro ⟨z, hz⟩
+    obtain ⟨hu, hv, ha⟩ := (fits_pair U V h ε G z).mp hz
+    let u : D → ℝ := fun i => z (.inl i)
+    let v : D → ℝ := fun i => z (.inr i)
+    have hc : (conflicts2eps h ε u v).card ≤ 2 * q :=
+      (agreement (agrees h ε u v) (2 * q)).mpr
+        ⟨G, by simpa only [Fintype.card_fin] using hg, ha⟩
+    obtain ⟨y, hcu, hcv⟩ := (sensor_bridge h ε q hε u v).mpr hc
+    exact hn u v y hu hv hcu hcv
 
-private lemma certified_eq_core {E : Type*} (Ω : Set E) (L H h : E → ℝ) (τ η ε : ℝ) :
-    Certified Ω L H h τ η ε = Core.Certified Ω L H h τ η ε := rfl
+-- Corrected Theorem 2: guarded certificates.
+variable {K : Type}
 
-private lemma avals_eq_core {E : Type*} (Ω : Set E) (H h : E → ℝ) (τ η ε : ℝ) :
-    Avals Ω H h τ η ε = Core.Avals Ω H h τ η ε := rfl
 
-private lemma bvals_eq_core {E : Type*} (Ω : Set E) (L h : E → ℝ) (τ ε : ℝ) :
-    Bvals Ω L h τ ε = Core.Bvals Ω L h τ ε := rfl
+/-- Lemma 2.1: unconditional disjointness. -/
+theorem cert_disjoint (P : K → Finset (Row D)) (L H : K → Row D) (h : Fin M → Row D)
+    (ε : Fin M → ℚ) (q : ℕ) (τ : ℚ) (y : Fin M → ℝ) :
+    ¬ (CertSafe P L H h ε q τ y ∧ CertViol P L H h ε q τ y) := by
+  rintro ⟨⟨hw, ⟨k, x, hx, hc⟩, hs⟩, -, -, hv⟩
+  linarith [hw k x hx, hs k x hx hc, hv k x hx hc]
 
-theorem motzkin_transposition_and_polyhedral_threshold_iff :
-    (∀ {D : Type*} [Fintype D] (S : Finset (Row D)),
-      ¬ Feasible S ↔ DualCertificate S) ∧
-    (∀ {E D K : Type*} [Fintype D] [Fintype K]
-      (Ω : Set E) (L H h : E → ℝ) (τ η ε : ℝ),
-      0 ≤ η →
-      ∀ R : AffineRepresentation D K (Avals Ω H h τ η ε) (Bvals Ω L h τ ε) τ η,
-        Certified Ω L H h τ η ε ↔
-          (∀ k : K, DualCertificate (insert (opposite (R.fA k) False) (R.SA k))) ∧
-          (∀ k : K, DualCertificate (insert (opposite (R.fB k) (0 < η)) (R.SB k)))) := by
-  refine ⟨fun S => motzkin_iff_local S, ?_⟩
-  intro E D K _ _ Ω L H h τ η ε hη R
-  rw [← union_bound_iff_dual R.SA R.fA False, ← union_bound_iff_dual R.SB R.fB (0 < η),
-    R.exactA, R.exactB, shifted_bound_local_iff, shifted_bound_local_iff,
-    certified_eq_core, avals_eq_core, bvals_eq_core]
-  have hc := Core.certified_iff_values Ω L H h τ η ε hη
-  tauto
+/-- Lemma 2.2a: `WF` is Motzkin-checkable. -/
+theorem wf_iff (P : K → Finset (Row D)) (L H : K → Row D) :
+    WF P L H ↔ ∀ k, DualCertificate (wfSystem P L H k) := by
+  unfold WF
+  refine forall_congr' fun k => ?_
+  rw [dual_iff]
+  constructor
+  · rintro hw ⟨x, hx⟩
+    obtain ⟨hg, hp⟩ := (fits_insert _ _ _).mp hx
+    exact absurd (hw x hp) (not_le.mpr ((gap_holds _ _ _).mp hg))
+  · intro hn x hp
+    by_contra hc
+    exact hn ⟨x, (fits_insert _ _ _).mpr ⟨(gap_holds _ _ _).mpr (not_le.mp hc), hp⟩⟩
 
-theorem general_domain_certification_ereal_and_topological_separation :
-    (∀ {E : Type*} (Ω : Set E) (L H h : E → ℝ) (τ η ε : ℝ),
-      0 ≤ η →
-      (Certified Ω L H h τ η ε ↔
-        esup (Avals Ω H h τ η ε) ≤ (τ : EReal) ∧
-        esup (Bvals Ω L h τ ε) ≤ ((τ + η : ℝ) : EReal) ∧
-        (0 < η → τ + η ∉ Bvals Ω L h τ ε)) ∧
-      (0 < η → CriticalAttainment (Bvals Ω L h τ ε) (τ + η) →
-        (Certified Ω L H h τ η ε ↔
-          esup (Avals Ω H h τ η ε) ≤ (τ : EReal) ∧
-          esup (Bvals Ω L h τ ε) < ((τ + η : ℝ) : EReal)))) ∧
-    ((∀ v ∈ Safe intervalModel id 5 2, ∀ u ∈ Viol intervalModel id 5 2,
-        2 * (19 / 10 : ℝ) < |u - v|) ∧
-      ¬ Certified intervalModel id id id 5 2 (19 / 10) ∧
-      Certified gapModel id id id 5 2 1 ∧
-      ∀ d : ℝ, 2 < d → ∃ u ∈ gapModel, ∃ v ∈ Safe gapModel id 5 2, 5 < u ∧ |u - v| < d) ∧
-    (∀ R : ℝ, 30 < R →
-      Certified (branchModel R) id id (fun _ => 0) 5 2 0 ∧
-      ∃ x ∈ branchModel R, ∃ y ∈ branchModel R, |x - y| = R - 10) ∧
-    (Certified openModel id id id 0 1 (1 / 2) ∧
-      IsLUB (Bvals openModel id id 0 (1 / 2)) (1 : ℝ) ∧
-      (1 : ℝ) ∉ Bvals openModel id id 0 (1 / 2)) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro E Ω L H h τ η ε hη
-    exact ⟨Core.certified_iff_esup Ω L H h τ η ε hη,
-      fun hηpos hat => Core.certified_iff_strict_sup Ω L H h τ η ε hηpos hat⟩
-  · exact ⟨Core.T1_extreme_separation, Core.T1_failure, Core.T2_certified,
-      Core.T2_no_uniform_strict_gap⟩
-  · intro R hR
-    have ht3 := Core.T3_zero_observation R hR
-    exact ⟨ht3.2.1, ht3.2.2⟩
-  · exact ⟨Core.T5_certified, Core.T5_lub, Core.T5_nonattained⟩
+/-- Lemma 2.2b: `Live` via honest-channel sets of size `max 0 (M - q)`. -/
+theorem live_iff (P : K → Finset (Row D)) (h : Fin M → Row D) (ε : Fin M → ℚ) (q : ℕ)
+    (y : Fin M → ℝ) :
+    Live P h ε q y ↔ ∃ (k : K) (x : D → ℝ) (G : Finset (Fin M)),
+      G.card = M - q ∧ Fits (P k) x ∧ ∀ i ∈ G, clean h ε x y i := by
+  constructor
+  · rintro ⟨k, x, hx, hc⟩
+    obtain ⟨G, hg, hG⟩ := (agreement (clean h ε x y) q).mp hc
+    rw [Fintype.card_fin] at hg
+    obtain ⟨G', h', hc'⟩ := shrink G (M - q) (by omega)
+    exact ⟨k, x, G', hc', hx, fun i hi => hG i (h' hi)⟩
+  · rintro ⟨k, x, G, hg, hx, hG⟩
+    exact ⟨k, x, hx, (agreement (clean h ε x y) q).mpr
+      ⟨G, by rw [Fintype.card_fin]; omega, hG⟩⟩
+
+/-- Lemma 2.3: exact dual characterisation of guarded `q`-robust certification. -/
+theorem qrobust_certified_iff (P : K → Finset (Row D)) (L H : K → Row D)
+    (h : Fin M → Row D) (ε : Fin M → ℚ) (q : ℕ) (τ η : ℚ) (hε : ∀ i, 0 ≤ ε i) :
+    QRobustCertified P L H h ε q τ η ↔
+      (∀ k, DualCertificate (wfSystem P L H k)) ∧
+      (∀ k j (G : Finset (Fin M)), M ≤ G.card + 2 * q →
+        DualCertificate (pairedSafeSys P H h ε τ η k j G)) ∧
+      (∀ k j (G : Finset (Fin M)), M ≤ G.card + 2 * q →
+        DualCertificate (pairedViolSys P L h ε τ η k j G)) := by
+  constructor
+  · rintro ⟨hw, hr⟩
+    refine ⟨(wf_iff P L H).mp hw, fun k j => (pair_dual _ _ h ε q hε).mpr ?_,
+      fun k j => (pair_dual _ _ h ε q hε).mpr ?_⟩
+    · intro u v y hu hv hcu hcv
+      obtain ⟨hs, hpu⟩ := (fits_insert _ _ _).mp hu
+      obtain ⟨hb, hpv⟩ := (fits_insert _ _ _).mp hv
+      have hc := (hr k u y hcu).1 ⟨hpu, (upper_holds _ _ _).mp hs⟩
+      linarith [hc.2.2 j v hpv hcv, (lower_holds τ (H j) v).mp hb]
+    · intro u v y hu hv hcu hcv
+      obtain ⟨hs, hpu⟩ := (fits_insert _ _ _).mp hu
+      obtain ⟨hb, hpv⟩ := (fits_insert _ _ _).mp hv
+      have hc := (hr k u y hcu).2 ⟨hpu, (lower_holds _ _ _).mp hs⟩
+      linarith [hc.2.2 j v hpv hcv, (upper_holds τ (L j) v).mp hb]
+  · rintro ⟨hd, ds, dv⟩
+    have hw : WF P L H := (wf_iff P L H).mpr hd
+    refine ⟨hw, fun k x y hcx => ⟨?_, ?_⟩⟩
+    · rintro ⟨hpx, hs⟩
+      refine ⟨hw, ⟨k, x, hpx, hcx⟩, fun j v hpv hcv => ?_⟩
+      by_contra hn
+      exact (pair_dual _ _ h ε q hε).mp (ds k j) x v y
+        ((fits_insert _ _ _).mpr ⟨(upper_holds _ _ _).mpr hs, hpx⟩)
+        ((fits_insert _ _ _).mpr ⟨(lower_holds _ _ _).mpr (not_le.mp hn), hpv⟩) hcx hcv
+    · rintro ⟨hpx, hs⟩
+      refine ⟨hw, ⟨k, x, hpx, hcx⟩, fun j v hpv hcv => ?_⟩
+      by_contra hn
+      exact (pair_dual _ _ h ε q hε).mp (dv k j) x v y
+        ((fits_insert _ _ _).mpr ⟨(lower_holds _ _ _).mpr hs, hpx⟩)
+        ((fits_insert _ _ _).mpr ⟨(upper_holds _ _ _).mpr (not_lt.mp hn), hpv⟩) hcx hcv
+
+theorem q_relaxed_polyhedral_multisensor_dual_certification
+    {D K : Type} [Fintype D] {M : ℕ}
+    (P : K → Finset (Row D)) (L H : K → Row D)
+    (h : Fin M → Row D) (ε : Fin M → ℚ) (q : ℕ) (τ η : ℚ)
+    (hε : ∀ i, 0 ≤ ε i) :
+    (∀ u v : D → ℝ,
+      (∃ y, Consistent_q h ε q u y ∧ Consistent_q h ε q v y) ↔
+        (conflicts2eps h ε u v).card ≤ 2 * q) ∧
+    (∀ y : Fin M → ℝ, ¬ (CertSafe P L H h ε q τ y ∧ CertViol P L H h ε q τ y)) ∧
+    (WF P L H ↔ ∀ k, DualCertificate (wfSystem P L H k)) ∧
+    (∀ y : Fin M → ℝ,
+      Live P h ε q y ↔ ∃ (k : K) (x : D → ℝ) (G : Finset (Fin M)),
+        G.card = M - q ∧ Fits (P k) x ∧ ∀ i ∈ G, clean h ε x y i) ∧
+    (QRobustCertified P L H h ε q τ η ↔
+      (∀ k, DualCertificate (wfSystem P L H k)) ∧
+      (∀ k j (G : Finset (Fin M)), M ≤ G.card + 2 * q →
+        DualCertificate (pairedSafeSys P H h ε τ η k j G)) ∧
+      (∀ k j (G : Finset (Fin M)), M ≤ G.card + 2 * q →
+        DualCertificate (pairedViolSys P L h ε τ η k j G))) :=
+  ⟨sensor_bridge h ε q hε,
+   cert_disjoint P L H h ε q τ,
+   wf_iff P L H,
+   live_iff P h ε q,
+   qrobust_certified_iff P L H h ε q τ η hε⟩
 
 private lemma updated_eq_core {E I : Type*} (P : Set E) (s : Finset I) (Θ : I → Set E)
     (q : ℕ) (T₀ : Set E) :
@@ -618,12 +603,12 @@ theorem q_relaxed_reserve_impossibility_and_exact_conflict_budget :
       (∀ T₀ : Set E, updated P s Θ (q + 1) T₀ = qRelax P s Θ q ∪ (qRelax P s Θ (q + 1) ∩ T₀)) ∧
       ((∀ x ∈ P, L x ≤ H x) →
         (qRelax P s Θ q).Nonempty →
-        (Safe (qRelax P s Θ (q + 1)) H τ η).Nonempty →
-        (Viol (qRelax P s Θ (q + 1)) L τ η).Nonempty →
+        (ScalarSafe (qRelax P s Θ (q + 1)) H τ η).Nonempty →
+        (ScalarViol (qRelax P s Θ (q + 1)) L τ η).Nonempty →
         (∀ x ∈ qRelax P s Θ (q + 1), ∃ y, x ∈ T y) →
-        ¬ ((∀ v ∈ Safe (qRelax P s Θ (q + 1)) H τ η, ∀ y, v ∈ T y →
+        ¬ ((∀ v ∈ ScalarSafe (qRelax P s Θ (q + 1)) H τ η, ∀ y, v ∈ T y →
               ∀ x ∈ updated P s Θ (q + 1) (T y), H x ≤ τ) ∧
-           (∀ u ∈ Viol (qRelax P s Θ (q + 1)) L τ η, ∀ y, u ∈ T y →
+           (∀ u ∈ ScalarViol (qRelax P s Θ (q + 1)) L τ η, ∀ y, u ∈ T y →
               ∀ x ∈ updated P s Θ (q + 1) (T y), τ < L x)))) ∧
     (∀ {I Y : Type*} [Fintype I] (U V : I → Set Y) (q du dv : ℕ),
       du ≤ q → dv ≤ q → (∀ i, (U i).Nonempty) → (∀ i, (V i).Nonempty) →
@@ -638,7 +623,9 @@ theorem q_relaxed_reserve_impossibility_and_exact_conflict_budget :
     refine ⟨fun T₀ => ?_, fun hLH hr hs hv hreal => ?_⟩
     · rw [updated_eq_core, qRelax_eq_core, qRelax_eq_core]
       exact Core.reserve_update P s Θ q T₀
-    · rw [qRelax_eq_core] at hr hs hv hreal ⊢
+    · change (Core.Safe (qRelax P s Θ (q + 1)) H τ η).Nonempty at hs
+      change (Core.Viol (qRelax P s Θ (q + 1)) L τ η).Nonempty at hv
+      rw [qRelax_eq_core] at hr hs hv hreal ⊢
       simp_rw [updated_eq_core]
       exact Core.reserve_blocks_bilateral P s Θ q L H τ η hLH hr hs hv T hreal
   · intro I Y _ U V q du dv hdu hdv hu hv
@@ -682,5 +669,7 @@ theorem majority_metric_contraction_dichotomy_2delta_vs_delta :
     rw [qRelax_eq_core] at hx hy
     exact ⟨Core.majority_pair hG hsize hx hy,
       Core.majority_common_channel_diam hG hsize hd x hx y hy⟩
+
+end
 
 end PolyhedralThresholdCert

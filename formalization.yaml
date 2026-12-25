@@ -2,9 +2,29 @@
 version: "v0.4"
 
 project:
-  name: "Polyhedral and Noncompact Set-Membership Threshold Certification: Unconditional Rational Motzkin Completeness, q-Relaxed Reserve Obstructions, and Metric Consensus Dichotomies"
+  name: "Constructive Rational Motzkin Transposition, q-Relaxed Multi-Sensor Polyhedral Threshold Certification, and Metric Consensus Dichotomies"
   description: >-
-    Unconditional Lean 4.37.1 + Mathlib v4.37.1 formalization (zero sorry, zero native_decide) of guaranteed set-membership threshold certification under bounded disturbance and q-relaxed outlier budgets across disconnected, noncompact, and polyhedral-union state domains: (1) complete constructive Fourier-Motzkin proof of the rational Motzkin transposition equivalence (infeasibility over R^D iff nonnegative rational dual certificate) and necessary-and-sufficient rational dual certification of bilateral open-closed threshold predicates over finite unions of mixed polyhedral cells; (2) extended-real (EReal) extremal characterizations paired with topological separations (connected-domain failure under strict Safe/Viol separation vs. disconnected gap-domain certification without uniform strict gaps, unbounded-diameter zero-sensor certification, and open-boundary unattained least upper bounds); (3) q-relaxed reserve impossibility and exact combinatorial residual conflict-budget solvability across arbitrary finite channel sets; and (4) the sharp 2*delta vs. delta metric diameter contraction dichotomy on q-relaxed sets.
+    Unconditional Lean 4.37.1 + Mathlib v4.37.1 formalization (zero sorry, zero native_decide)
+    of constructive rational Motzkin transposition (formalizing Motzkin 1936) and guaranteed
+    q-relaxed multi-sensor threshold certification over finite unions of rational polyhedral cells
+    (adapting Chapter 5 of Voskresenskii, doi:10.5281/zenodo.25601139, within the guaranteed
+    set-membership estimation framework of Milanese-Vicino 1991 and Jaulin-Walter 1993):
+    (1) Constructive variable-by-variable Fourier-Motzkin proof of the unconditional rational
+    Motzkin transposition theorem over arbitrary finite dimensions D -> R and rational-real
+    feasibility equivalence ((not Feasible S <-> DualCertificate S) and (Feasible S <-> FeasibleQ S));
+    (2) End-to-end necessary-and-sufficient rational dual certification of guarded q-relaxed
+    multi-sensor threshold estimation (QRobustCertified) over finite unions of polyhedral cells
+    P : K -> Finset (Row D), piecewise rational affine bounds L, H : K -> Row D, and M rational
+    affine sensors h : Fin M -> Row D with noise bounds eps_i >= 0 and up to q adversarial sensor
+    outliers: proves the exact 2q-conflict sensor bridge (sensor_bridge), unconditional verdict
+    disjointness (not (CertSafe and CertViol)), Motzkin-certifiable model well-formedness
+    (WF <-> forall k, DualCertificate (wfSystem P L H k)), honest-subset measurement liveness, and
+    the exact dual characterization QRobustCertified <-> DualCertificate over explicit paired
+    systems pairedSafeSys and pairedViolSys on Row (D + D);
+    (3) q-relaxed reserve single-channel impossibility at outlier budget q + 1 and exact
+    combinatorial residual conflict-budget solvability across arbitrary finite channel sets; and
+    (4) The sharp 2*delta star diameter bound (q < |G|) versus strict delta pairwise-overlap
+    contraction (2*q < |G|) on q-relaxed pseudo-metric state spaces.
   authors:
     - "Aleksei Voskresenskii"
   license: "Apache-2.0"
@@ -16,26 +36,32 @@ classification:
   msc2020: ['93E10', '90C05', '62F25']
 
 sources:
-  - title: "Open-Closed Threshold Certification on Disconnected Domains, q-Relaxed Reserve Impossibility, and 2q+1 Consensus Bounds"
-    authors:
-      - "Aleksei Voskresenskii"
-    type: "original-proof"
-    relationship: "other"
-    author_endorsement: "participated"
-    note: >-
-      Original machine-checked theorems establishing necessary-and-sufficient polyhedral
-      dual certification of open-closed set-membership threshold predicates, topological
-      connectedness and non-attainment separations, q-relaxed reserve impossibility, exact
-      combinatorial residual conflict-budget equivalence, and the 2*delta vs. delta metric
-      contraction dichotomy.
   - title: "Beitrage zur Theorie der linearen Ungleichungen"
     authors:
       - "Theodore S. Motzkin"
     type: "paper"
     location: "Inaugural Dissertation, University of Basel, 1936"
-    relationship: "background"
-    note: "Classical transposition theorem for mixed weak and strict linear inequality systems; proved constructively here over R^D with rational dual multipliers via Fourier-Motzkin elimination."
+    relationship: "formalizes"
+    note: >-
+      Classical transposition theorem for finite mixed weak and strict linear inequality systems;
+      formalized constructively over arbitrary finite dimensions D -> R and D -> Q with rational
+      dual multipliers via variable-by-variable Fourier-Motzkin elimination in
+      rational_motzkin_transposition_iff.
     author_endorsement: "not-applicable"
+  - title: "Action Sufficiency, Resource Economy, and Distributed Intelligence: Zero-Rate Thresholds, Epistemic Liquidity, Blind-Kernel Duality, Verifiable Silence, and Reflexive Closure of Resource-Bounded Discovery"
+    authors:
+      - "Aleksei Voskresenskii"
+    id: "https://doi.org/10.5281/zenodo.25601139"
+    type: "paper"
+    location: "Zenodo Monograph Preprint doi:10.5281/zenodo.25601139 (December 24, 2026), Chapter 5"
+    relationship: "adapts"
+    license: "CC-BY-4.0"
+    author_endorsement: "participated"
+    note: >-
+      Adapts the q-relaxed multi-sensor threshold certification, 2q-conflict sensor bridge,
+      explicit (D + D) paired polyhedral dual certification systems, reserve impossibility, and
+      2*delta vs. delta majority contraction dichotomy of Chapter 5 into self-contained
+      universally quantified theorems on Challenge.lean.
   - title: "Optimal estimation for continuous time systems in the presence of bounded disturbances"
     authors:
       - "Mario Milanese"
@@ -61,7 +87,12 @@ related_formalizations: []
 
 status:
   scope: >-
-    Unconditionally proves all four advertised theorems in Challenge.lean, including both soundness and constructive Fourier-Motzkin completeness of rational Motzkin transposition and necessary-and-sufficient polyhedral threshold certification, using zero sorry and only standard Lean axioms.
+    Complete sorry-free formalization of all four advertised theorems in Challenge.lean
+    (rational_motzkin_transposition_iff, q_relaxed_polyhedral_multisensor_dual_certification,
+    q_relaxed_reserve_impossibility_and_exact_conflict_budget, and
+    majority_metric_contraction_dichotomy_2delta_vs_delta, together with EReal and topological
+    gap/open-boundary separations in PolyhedralThresholdCert.Core) using zero sorry, zero
+    native_decide, and only standard Lean axioms [propext, Classical.choice, Quot.sound].
   sorry_count: 0
   sorry_in_definitions: 0
   axioms:
@@ -78,18 +109,18 @@ automation:
         - "gemini-4-carbon"
       framework: "Cross-Architecture Adversarial Falsification & Quantifier Audit Protocol + Google Antigravity"
       tool_setup: >-
-        Adversarial multi-model mathematical proof synthesis, automated rational/exact
-        counterexample falsification suite, quantifier court auditing, and complete
-        Lean 4.37.1 + Mathlib v4.37.1 formalization verified via lake comparator
-        (Lean kernel, con-ron, and NanoDa) with zero sorry and zero native_decide.
+        Adversarial multi-model proof synthesis, exact rational Fourier-Motzkin and multi-sensor
+        outlier mask regression over Q (4,200+ polyhedral models up to M = 14 sensors), quantifier
+        court auditing, and complete Lean 4.37.1 + Mathlib v4.37.1 formalization verified via lake
+        comparator (Lean kernel, con-ron, and NanoDa) with zero sorry and zero native_decide.
       cost:
         wall_time: "1 day"
         spend_usd: "subscription-based"
         hardware: "Linux 12-thread verification node + local Windows workstation"
       prompting_notes: >-
-        Independent cross-architecture rounds audited candidate theorems against exact
-        counterexamples before pinning statement quantifiers and synthesizing complete
-        sorry-free Lean 4 proofs.
+        Adversarial audit added explicit WF and Live guards to CertSafe/CertViol to rule out
+        vacuous certification on inconsistent measurements and built explicit (D + D) paired
+        polyhedral systems directly from multi-sensor affine rows.
   spend_usd: "subscription-based"
   notes: >-
     Research directed and audited by Aleksei Voskresenskii (ORCID 0009-0001-8385-9704),
@@ -97,37 +128,39 @@ automation:
 
 fidelity:
   divergences: >-
-    none
+    Row inequalities in rational_motzkin_transposition_iff and
+    q_relaxed_polyhedral_multisensor_dual_certification follow the nonnegative affine convention
+    sum_i a_i x_i + b >= 0 (and > 0 when strict = true), so Motzkin dual certificates satisfy
+    sum_r w_r a_{r,i} = 0 with sum_r w_r b_r < 0 (or <= 0 with a strictly weighted strict row).
 
 review:
   status: "self-assessed"
   reviewers: []
   notes: >-
-    Self-assessed prior to submission under the author's direction: audited every
-    definition and theorem signature in Challenge.lean for non-vacuity and exact
-    quantifier alignment against the cited mathematical sources, verified absence of
-    sorry, native_decide, or custom axioms across all proof modules, and checked
-    definitional compatibility of Challenge.lean and Solution.lean via lake comparator.
+    Human author self-assessment by Aleksei Voskresenskii: audited all definitions, WF/Live
+    guards, explicit (D + D) paired systems, and source attributions in Challenge.lean and
+    formalization.yaml, verified zero sorry, zero native_decide, and standard axioms only, and
+    confirmed Challenge-Solution compatibility via lake comparator.
 
 alignment:
   namespace: "PolyhedralThresholdCert"
   statements:
-    - source: "Unconditional rational Motzkin transposition equivalence and polyhedral bilateral threshold certification iff"
-      lean: "PolyhedralThresholdCert.motzkin_transposition_and_polyhedral_threshold_iff"
+    - source: "Motzkin (1936, Beitrage zur Theorie der linearen Ungleichungen: rational transposition theorem for mixed weak/strict linear inequality systems)"
+      lean: "PolyhedralThresholdCert.rational_motzkin_transposition_iff"
       module: "Solution"
       status: "proved"
-      note: "Proves ¬ Feasible S ↔ DualCertificate S over R^D with rational multipliers via Fourier-Motzkin elimination and derives necessary-and-sufficient dual certification over finite polyhedral unions."
-    - source: "Extended-real EReal extremal characterization and topological connectedness/non-attainment separations"
-      lean: "PolyhedralThresholdCert.general_domain_certification_ereal_and_topological_separation"
+      note: "Proves (not Feasible S <-> DualCertificate S) and (Feasible S <-> FeasibleQ S) constructively over D -> R and D -> Q via Fourier-Motzkin elimination."
+    - source: "Voskresenskii (doi:10.5281/zenodo.25601139, Chapter 5: 2q-conflict sensor bridge and necessary-and-sufficient dual certification of guarded q-relaxed multi-sensor polyhedral threshold estimation)"
+      lean: "PolyhedralThresholdCert.q_relaxed_polyhedral_multisensor_dual_certification"
       module: "Solution"
       status: "proved"
-      note: "Proves EReal supremum equivalence and exhibits connected-interval failure under strict Safe/Viol separation, disconnected gap certification, unbounded-diameter zero-sensor certification, and unattained open-boundary LUB certification."
-    - source: "q-relaxed reserve single-channel impossibility and exact combinatorial conflict-budget equivalence"
+      note: "Proves the 2q-conflict sensor bridge, CertSafe/CertViol disjointness, Motzkin checkability of WF, honest-subset characterization of Live, and QRobustCertified <-> DualCertificate across wfSystem, pairedSafeSys, and pairedViolSys on Row (D + D)."
+    - source: "Voskresenskii (doi:10.5281/zenodo.25601139, Chapter 5: q-relaxed reserve single-channel impossibility and exact residual conflict-budget equivalence)"
       lean: "PolyhedralThresholdCert.q_relaxed_reserve_impossibility_and_exact_conflict_budget"
       module: "Solution"
       status: "proved"
-      note: "Proves reserve decomposition, bilateral single-channel impossibility at budget q + 1, and Compatible U V (q - du) (q - dv) iff |conflicts U V| <= (q - du) + (q - dv)."
-    - source: "Sharp 2*delta vs. delta majority metric diameter contraction dichotomy"
+      note: "Proves reserve decomposition at budget q + 1, single-channel bilateral impossibility, and Compatible U V (q - du) (q - dv) <-> |conflicts U V| <= (q - du) + (q - dv)."
+    - source: "Voskresenskii (doi:10.5281/zenodo.25601139, Chapter 5: sharp 2*delta vs. delta majority metric contraction dichotomy)"
       lean: "PolyhedralThresholdCert.majority_metric_contraction_dichotomy_2delta_vs_delta"
       module: "Solution"
       status: "proved"
