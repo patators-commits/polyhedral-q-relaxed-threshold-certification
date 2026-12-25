@@ -1,7 +1,6 @@
 module
 
 public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -123,12 +122,6 @@ def qRelax {E I : Type*} (P : Set E) (s : Finset I) (Θ : I → Set E) (q : ℕ)
 
 def updated {E I : Type*} (P : Set E) (s : Finset I) (Θ : I → Set E) (q : ℕ) (T : Set E) : Set E :=
   {x ∈ P | (failures s Θ x).card + (if x ∈ T then 0 else 1) ≤ q}
-
-def triple (A B C : Set ℝ) : ℕ → Set ℝ :=
-  fun i => if i = 0 then A else if i = 1 then B else C
-
-def tripleRelax (A B C : Set ℝ) : Set ℝ :=
-  qRelax Set.univ ({0, 1, 2} : Finset ℕ) (triple A B C) 1
 
 def conflicts {I Y : Type*} [Fintype I] (U V : I → Set Y) : Finset I :=
   Finset.univ.filter fun i => ¬ ∃ z, z ∈ U i ∧ z ∈ V i

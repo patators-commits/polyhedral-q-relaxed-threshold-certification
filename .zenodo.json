@@ -1,0 +1,37 @@
+{
+  "title": "Constructive Rational Motzkin Transposition, q-Relaxed Multi-Sensor Polyhedral Threshold Certification, and Exact Residual Conflict Budgets",
+  "upload_type": "software",
+  "description": "<p>Unconditional Lean 4.37.1 + Mathlib v4.37.1 formalization (zero sorry, zero native_decide) of constructive rational Motzkin transposition (formalizing Motzkin 1936) and guaranteed q-relaxed multi-sensor threshold certification over finite unions of rational polyhedral cells (adapting Chapter 5 of Voskresenskii, doi:10.5281/zenodo.25601139, within the guaranteed set-membership estimation framework of Milanese-Vicino 1991 and Jaulin-Walter 1993): (1) Constructive variable-by-variable Fourier-Motzkin proof of the unconditional rational Motzkin transposition theorem over arbitrary finite dimensions D -&gt; R and rational-real feasibility equivalence ((not Feasible S &lt;-&gt; DualCertificate S) and (Feasible S &lt;-&gt; FeasibleQ S)); (2) End-to-end necessary-and-sufficient rational dual certification of guarded q-relaxed multi-sensor threshold estimation (QRobustCertified) over finite unions of polyhedral cells P : K -&gt; Finset (Row D), piecewise rational affine bounds L, H : K -&gt; Row D, and M rational affine sensors h : Fin M -&gt; Row D with noise bounds eps_i &gt;= 0 and up to q adversarial sensor outliers (where for a q-consistent state, Safe uses H &lt;= tau - eta to trigger CertSafe and Viol uses strict L &gt; tau + eta to trigger CertViol, while live measurements satisfying neither trigger can remain undecided): proves the exact 2q-conflict sensor bridge, unconditional verdict disjointness (not (CertSafe and CertViol)), Motzkin-certifiable model well-formedness (WF &lt;-&gt; forall k, DualCertificate (wfSystem P L H k)), honest-subset measurement liveness, and the exact dual characterization QRobustCertified &lt;-&gt; DualCertificate over explicit paired systems pairedSafeSys and pairedViolSys on Row (D + D); and (3) unconditional q-relaxed reserve decomposition at outlier budget q + 1, conditional single-channel bilateral certification impossibility (under ordered bounds L &lt;= H on P, nonempty q-reserve, nonempty ScalarSafe and ScalarViol subsets of the (q + 1)-relaxed set—where ScalarViol includes boundary equality tau + eta &lt;= L x when eta &gt; 0—and observation-tube coverage of every state in the (q + 1)-relaxed set), and exact combinatorial residual conflict-budget solvability under du &lt;= q, dv &lt;= q, and nonempty channel tubes (|conflicts U V| &lt;= (q - du) + (q - dv), with 2q + 1 &lt;= M as the full-budget (q, q) corollary for disjoint Boolean singleton predictions on every channel).</p><p>Verified in Lean 4.37.1 + Mathlib v4.37.1 with zero <code>sorry</code> and zero <code>native_decide</code> across three independent Lean 4 kernels (<code>Lean v4.37.1</code>, <code>con-ron</code>, and <code>NanoDa</code>) via <code>lake comparator</code>, connected to the Action Sufficiency formal research program (<a href=\"https://doi.org/10.5281/zenodo.25601139\">doi:10.5281/zenodo.25601139</a>).</p>",
+  "creators": [
+    {
+      "name": "Voskresenskii, Aleksei",
+      "affiliation": "Independent Researcher",
+      "orcid": "0009-0001-8385-9704"
+    }
+  ],
+  "license": "Apache-2.0",
+  "keywords": [
+    "Lean 4",
+    "Mathlib",
+    "formal verification",
+    "Action Sufficiency Theory",
+    "math.OC",
+    "cs.SY",
+    "math.ST",
+    "MSC 93E10",
+    "MSC 90C05",
+    "MSC 62F25"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.5281/zenodo.25601139",
+      "relation": "references",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "https://github.com/patators-commits/polyhedral-q-relaxed-threshold-certification",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ]
+}

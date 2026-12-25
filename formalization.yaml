@@ -2,7 +2,7 @@
 version: "v0.4"
 
 project:
-  name: "Constructive Rational Motzkin Transposition, q-Relaxed Multi-Sensor Polyhedral Threshold Certification, and Metric Consensus Dichotomies"
+  name: "Constructive Rational Motzkin Transposition, q-Relaxed Multi-Sensor Polyhedral Threshold Certification, and Exact Residual Conflict Budgets"
   description: >-
     Unconditional Lean 4.37.1 + Mathlib v4.37.1 formalization (zero sorry, zero native_decide)
     of constructive rational Motzkin transposition (formalizing Motzkin 1936) and guaranteed
@@ -22,7 +22,7 @@ project:
     disjointness (not (CertSafe and CertViol)), Motzkin-certifiable model well-formedness
     (WF <-> forall k, DualCertificate (wfSystem P L H k)), honest-subset measurement liveness, and
     the exact dual characterization QRobustCertified <-> DualCertificate over explicit paired
-    systems pairedSafeSys and pairedViolSys on Row (D + D);
+    systems pairedSafeSys and pairedViolSys on Row (D + D); and
     (3) unconditional q-relaxed reserve decomposition at outlier budget q + 1, conditional
     single-channel bilateral certification impossibility (under ordered bounds L <= H on P,
     nonempty q-reserve, nonempty ScalarSafe and ScalarViol subsets of the (q + 1)-relaxed set—where
@@ -30,9 +30,7 @@ project:
     coverage of every state in the (q + 1)-relaxed set), and exact combinatorial residual
     conflict-budget solvability under du <= q, dv <= q, and nonempty channel tubes
     (|conflicts U V| <= (q - du) + (q - dv), with 2q + 1 <= M as the full-budget (q, q) corollary
-    for disjoint Boolean singleton predictions on every channel); and
-    (4) The sharp 2*delta star diameter bound (q < |G|) versus strict delta pairwise-overlap
-    contraction (2*q < |G|) on q-relaxed pseudo-metric state spaces.
+    for disjoint Boolean singleton predictions on every channel).
   authors:
     - "Aleksei Voskresenskii"
   license: "Apache-2.0"
@@ -67,9 +65,9 @@ sources:
     author_endorsement: "participated"
     note: >-
       Adapts the q-relaxed multi-sensor threshold certification, 2q-conflict sensor bridge,
-      explicit (D + D) paired polyhedral dual certification systems, reserve impossibility, and
-      2*delta vs. delta majority contraction dichotomy of Chapter 5 into self-contained
-      universally quantified theorems on Challenge.lean.
+      explicit (D + D) paired polyhedral dual certification systems, reserve decomposition, and
+      residual conflict-budget solvability of Chapter 5 into self-contained universally quantified
+      theorems on Challenge.lean.
   - title: "Optimal estimation theory for dynamic systems with set membership uncertainty: An overview"
     authors:
       - "Mario Milanese"
@@ -95,11 +93,9 @@ related_formalizations: []
 
 status:
   scope: >-
-    Complete sorry-free formalization of all four advertised theorems in Challenge.lean
+    Complete sorry-free formalization of all three advertised theorems in Challenge.lean
     (rational_motzkin_transposition_iff, q_relaxed_polyhedral_multisensor_dual_certification,
-    q_relaxed_reserve_impossibility_and_exact_conflict_budget, and
-    majority_metric_contraction_dichotomy_2delta_vs_delta, together with EReal and topological
-    gap/open-boundary separations in PolyhedralThresholdCert.Core) using zero sorry, zero
+    and q_relaxed_reserve_impossibility_and_exact_conflict_budget) using zero sorry, zero
     native_decide, and only standard Lean axioms [propext, Classical.choice, Quot.sound].
   sorry_count: 0
   sorry_in_definitions: 0
@@ -174,11 +170,6 @@ alignment:
       module: "Solution"
       status: "proved"
       note: "Proves unconditional reserve decomposition at budget q + 1, conditional single-channel bilateral impossibility (under L <= H on P, nonempty q-reserve, nonempty ScalarSafe and ScalarViol, and tube coverage of qRelax(q + 1)), and Compatible U V (q - du) (q - dv) <-> |conflicts U V| <= (q - du) + (q - dv) under du <= q, dv <= q, and nonempty tubes (with 2q + 1 <= M for full budgets q, q and disjoint Boolean singletons)."
-    - source: "Voskresenskii (doi:10.5281/zenodo.25601139, Chapter 5: sharp 2*delta vs. delta majority metric contraction dichotomy)"
-      lean: "PolyhedralThresholdCert.majority_metric_contraction_dichotomy_2delta_vs_delta"
-      module: "Solution"
-      status: "proved"
-      note: "Proves diameter <= 2*delta under q < |G| with common center, sharpness |x - y| = 2*delta on tripleRelax, and diameter <= delta under 2*q < |G| via pairwise channel overlap."
 
 acknowledgements: >-
   Lean 4 (v4.37.1), Mathlib4, leanprover/comparator, and the Palomar Registry maintainers.

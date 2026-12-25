@@ -1,7 +1,6 @@
 module
 
 public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -14,7 +13,7 @@ public import Mathlib.Data.Fintype.Sum
 @[expose] public section
 
 /-!
-# Constructive Rational Motzkin Transposition, End-to-End `q`-Relaxed Multi-Sensor Polyhedral Threshold Certification, and Metric Consensus Dichotomies
+# Constructive Rational Motzkin Transposition, End-to-End `q`-Relaxed Multi-Sensor Polyhedral Threshold Certification, and Exact Residual Conflict Budgets
 
 Standalone statement surface formalizing:
 1. Unconditional rational Motzkin transposition equivalence (`(¬ Feasible S ↔ DualCertificate S) ∧
@@ -31,7 +30,7 @@ Standalone statement surface formalizing:
    unconditional verdict disjointness (`¬ (CertSafe ∧ CertViol)`), Motzkin-certifiable model
    well-formedness (`WF ↔ ∀ k, DualCertificate (wfSystem P L H k)`), honest-subset measurement
    liveness, and end-to-end equivalence `QRobustCertified ↔ DualCertificate` over explicit paired
-   systems `pairedSafeSys` and `pairedViolSys` on `Row (D ⊕ D)`;
+   systems `pairedSafeSys` and `pairedViolSys` on `Row (D ⊕ D)`; and
 3. Unconditional `q`-relaxed reserve decomposition at budget `q + 1`
    (`updated P s Θ (q + 1) T₀ = qRelax P s Θ q ∪ (qRelax P s Θ (q + 1) ∩ T₀)`), conditional
    single-channel bilateral certification impossibility (under ordered bounds `L x ≤ H x` on `P`,
@@ -41,9 +40,7 @@ Standalone statement surface formalizing:
    coverage `∀ x ∈ qRelax P s Θ (q + 1), ∃ y, x ∈ T y`), and exact combinatorial residual
    conflict-budget solvability under `du ≤ q`, `dv ≤ q`, and nonempty channel tubes `U i`, `V i`
    (`Compatible U V (q - du) (q - dv) ↔ |conflicts U V| ≤ (q - du) + (q - dv)`, with `2q + 1 ≤ M`
-   as the full-budget `(q, q)` corollary for disjoint Boolean singleton predictions on every channel); and
-4. The sharp `2δ` star diameter bound (`q < |G|`) versus strict `δ` pairwise-overlap contraction
-   (`2q < |G|`) on `q`-relaxed pseudo-metric state spaces.
+   as the full-budget `(q, q)` corollary for disjoint Boolean singleton predictions on every channel).
 -/
 
 namespace PolyhedralThresholdCert
@@ -157,12 +154,6 @@ def qRelax {E I : Type*} (P : Set E) (s : Finset I) (Θ : I → Set E) (q : ℕ)
 def updated {E I : Type*} (P : Set E) (s : Finset I) (Θ : I → Set E) (q : ℕ) (T : Set E) : Set E :=
   {x ∈ P | (failures s Θ x).card + (if x ∈ T then 0 else 1) ≤ q}
 
-def triple (A B C : Set ℝ) : ℕ → Set ℝ :=
-  fun i => if i = 0 then A else if i = 1 then B else C
-
-def tripleRelax (A B C : Set ℝ) : Set ℝ :=
-  qRelax Set.univ ({0, 1, 2} : Finset ℕ) (triple A B C) 1
-
 def conflicts {I Y : Type*} [Fintype I] (U V : I → Set Y) : Finset I :=
   Finset.univ.filter fun i => ¬ ∃ z, z ∈ U i ∧ z ∈ V i
 
@@ -258,30 +249,6 @@ theorem q_relaxed_reserve_impossibility_and_exact_conflict_budget :
     (∀ M q : ℕ,
       (¬ Compatible (fun _ : Fin M => ({false} : Set Bool))
           (fun _ : Fin M => ({true} : Set Bool)) q q) ↔ 2 * q + 1 ≤ M) := by
-  sorry
-
-/-- **Majority Metric Contraction Dichotomy (`2δ` Star Bound vs. `δ` Pairwise-Overlap Bound)**:
-on any pseudo-metric state space `E`, if `q < G.card` (`G ⊆ s`) and every good tube `Θ i` (`i ∈ G`)
-has diameter `≤ δ` around a common state `c ∈ Θ i`, then `qRelax P s Θ q` has diameter `≤ 2 * δ`
-— and `2 * δ` is **sharp** when `G.card ≤ 2 * q` (`tripleRelax` achieves `|x - y| = 2 * δ > δ` for
-all `δ > 0`) — whereas strengthening good-channel majority to `2 * q < G.card` forces a common good
-channel for every pair in `qRelax P s Θ q` and contracts the diameter strictly to `≤ δ`. -/
-theorem majority_metric_contraction_dichotomy_2delta_vs_delta :
-    (∀ {E I : Type*} [PseudoMetricSpace E]
-      (P : Set E) (s G : Finset I) (Θ : I → Set E) (q : ℕ) (δ : ℝ) (c : E),
-      G ⊆ s → q < G.card → (∀ i ∈ G, c ∈ Θ i) →
-      (∀ i ∈ G, ∀ x ∈ Θ i, ∀ y ∈ Θ i, dist x y ≤ δ) →
-      ∀ x ∈ qRelax P s Θ q, ∀ y ∈ qRelax P s Θ q, dist x y ≤ 2 * δ) ∧
-    (∀ δ : ℝ, 0 < δ →
-      ∃ x ∈ tripleRelax (Set.Icc (-δ) 0) (Set.Icc 0 δ) (Set.Icc (-δ) δ),
-        ∃ y ∈ tripleRelax (Set.Icc (-δ) 0) (Set.Icc 0 δ) (Set.Icc (-δ) δ),
-          |x - y| = 2 * δ ∧ δ < |x - y|) ∧
-    (∀ {E I : Type*} [PseudoMetricSpace E]
-      (P : Set E) (s G : Finset I) (Θ : I → Set E) (q : ℕ) (δ : ℝ),
-      G ⊆ s → 2 * q < G.card →
-      (∀ i ∈ G, ∀ x ∈ Θ i, ∀ y ∈ Θ i, dist x y ≤ δ) →
-      ∀ x ∈ qRelax P s Θ q, ∀ y ∈ qRelax P s Θ q,
-        (∃ i ∈ G, x ∈ Θ i ∧ y ∈ Θ i) ∧ dist x y ≤ δ) := by
   sorry
 
 end PolyhedralThresholdCert

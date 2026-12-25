@@ -637,39 +637,6 @@ theorem q_relaxed_reserve_impossibility_and_exact_conflict_budget :
     rw [compatible_iff_core]
     exact Core.exact_majority_threshold M q
 
-theorem majority_metric_contraction_dichotomy_2delta_vs_delta :
-    (∀ {E I : Type*} [PseudoMetricSpace E]
-      (P : Set E) (s G : Finset I) (Θ : I → Set E) (q : ℕ) (δ : ℝ) (c : E),
-      G ⊆ s → q < G.card → (∀ i ∈ G, c ∈ Θ i) →
-      (∀ i ∈ G, ∀ x ∈ Θ i, ∀ y ∈ Θ i, dist x y ≤ δ) →
-      ∀ x ∈ qRelax P s Θ q, ∀ y ∈ qRelax P s Θ q, dist x y ≤ 2 * δ) ∧
-    (∀ δ : ℝ, 0 < δ →
-      ∃ x ∈ tripleRelax (Set.Icc (-δ) 0) (Set.Icc 0 δ) (Set.Icc (-δ) δ),
-        ∃ y ∈ tripleRelax (Set.Icc (-δ) 0) (Set.Icc 0 δ) (Set.Icc (-δ) δ),
-          |x - y| = 2 * δ ∧ δ < |x - y|) ∧
-    (∀ {E I : Type*} [PseudoMetricSpace E]
-      (P : Set E) (s G : Finset I) (Θ : I → Set E) (q : ℕ) (δ : ℝ),
-      G ⊆ s → 2 * q < G.card →
-      (∀ i ∈ G, ∀ x ∈ Θ i, ∀ y ∈ Θ i, dist x y ≤ δ) →
-      ∀ x ∈ qRelax P s Θ q, ∀ y ∈ qRelax P s Θ q,
-        (∃ i ∈ G, x ∈ Θ i ∧ y ∈ Θ i) ∧ dist x y ≤ δ) := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro E I _ P s G Θ q δ c hG hsize hc hd x hx y hy
-    rw [qRelax_eq_core] at hx hy
-    exact Core.majority_diameter_twice hG hsize hc hd x hx y hy
-  · intro δ hδ
-    have htr : tripleRelax (Set.Icc (-δ) 0) (Set.Icc 0 δ) (Set.Icc (-δ) δ) =
-        Core.tripleRelax (Set.Icc (-δ) 0) (Set.Icc 0 δ) (Set.Icc (-δ) δ) := by
-      unfold tripleRelax Core.tripleRelax
-      rw [qRelax_eq_core]
-      rfl
-    rw [htr]
-    exact Core.T6_radius_sharp δ hδ
-  · intro E I _ P s G Θ q δ hG hsize hd x hx y hy
-    rw [qRelax_eq_core] at hx hy
-    exact ⟨Core.majority_pair hG hsize hx hy,
-      Core.majority_common_channel_diam hG hsize hd x hx y hy⟩
-
 end
 
 end PolyhedralThresholdCert
