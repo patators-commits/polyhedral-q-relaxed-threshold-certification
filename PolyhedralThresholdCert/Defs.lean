@@ -132,6 +132,40 @@ def rejected {I Y : Type*} [Fintype I] (U : I → Set Y) (y : I → Y) : Finset 
 def Compatible {I Y : Type*} [Fintype I] (U V : I → Set Y) (r t : ℕ) : Prop :=
   ∃ y : I → Y, (rejected U y).card ≤ r ∧ (rejected V y).card ≤ t
 
+
+def MinimaxBounded {D K : Type} [Fintype D] {M : ℕ}
+    (P : K → Finset (Row D)) (L H : K → Row D)
+    (h : Fin M → Row D) (ε : Fin M → ℚ) (q : ℕ) (Δ : ℝ) : Prop :=
+  ∃ hat_z : (Fin M → ℝ) → ℝ, ∀ (k : K) (x : D → ℝ) (y : Fin M → ℝ),
+    Fits (P k) x → Consistent_q h ε q x y →
+      hat_z y - Δ ≤ (L k).value x ∧ (H k).value x ≤ hat_z y + Δ
+
+def PairedDiamBound {D K : Type} [Fintype D] {M : ℕ}
+    (P : K → Finset (Row D)) (L H : K → Row D)
+    (h : Fin M → Row D) (ε : Fin M → ℚ) (q : ℕ) (Δ : ℝ) : Prop :=
+  ∀ (k j : K) (u v : D → ℝ), Fits (P k) u → Fits (P j) v →
+    (conflicts2eps h ε u v).card ≤ 2 * q →
+      (H k).value u - (L j).value v ≤ 2 * Δ
+
+def pairDiffGt {D : Type} (H L : Row D) (c : ℚ) : Row (D ⊕ D) :=
+  ⟨Sum.elim H.a (fun i => -L.a i), H.b - L.b - c, true⟩
+
+abbrev pairedDiamSys {D K : Type} {M : ℕ}
+    (P : K → Finset (Row D)) (L H : K → Row D)
+    (h : Fin M → Row D) (ε : Fin M → ℚ) (Δ : ℚ)
+    (k j : K) (G : Finset (Fin M)) : Finset (Row (D ⊕ D)) :=
+  insert (pairDiffGt (H k) (L j) (2 * Δ)) (pairSys (P k) (P j) h ε G)
+
+def linVal {D : Type} [Fintype D] (r : Row D) (d : D → ℝ) : ℝ :=
+  ∑ i, (r.a i : ℝ) * d i
+
+def InRecession {D : Type} [Fintype D] (S : Finset (Row D)) (d : D → ℝ) : Prop :=
+  ∀ r ∈ S, 0 ≤ linVal r d
+
+def augVec {α : Type*} {M r : ℕ}
+    (a : Fin M → α) (b : Fin r → α) (i : Fin (M + r)) : α :=
+  if hi : i.val < M then a ⟨i.val, hi⟩
+  else b ⟨i.val - M, by have := i.isLt; omega⟩
 end
 
 end PolyhedralThresholdCert

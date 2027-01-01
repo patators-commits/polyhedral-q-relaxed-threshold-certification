@@ -1,3 +1,4 @@
 module
 
 public import PolyhedralThresholdCert
+public import PolyhedralThresholdCert.EstimationBreakdown

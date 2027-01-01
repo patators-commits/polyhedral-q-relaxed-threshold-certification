@@ -2,35 +2,50 @@
 version: "v0.4"
 
 project:
-  name: "Constructive Rational Motzkin Transposition, q-Relaxed Multi-Sensor Polyhedral Threshold Certification, and Exact Residual Conflict Budgets"
+  name: "Constructive Rational Motzkin Transposition, q-Relaxed Polyhedral Threshold and Minimax Diameter Certification, and Sharp Sensor-Augmentation Obstructions"
   description: >-
-    Unconditional Lean 4.37.1 + Mathlib v4.37.1 formalization (zero sorry, zero native_decide)
-    of constructive rational Motzkin transposition (formalizing Motzkin 1936) and guaranteed
-    q-relaxed multi-sensor threshold certification over finite unions of rational polyhedral cells
-    (adapting Chapter 5 of Voskresenskii, doi:10.5281/zenodo.25601139, within the guaranteed
-    set-membership estimation framework of Milanese-Vicino 1991 and Jaulin-Walter 1993):
-    (1) Constructive variable-by-variable Fourier-Motzkin proof of the unconditional rational
-    Motzkin transposition theorem over arbitrary finite dimensions D -> R and rational-real
-    feasibility equivalence ((not Feasible S <-> DualCertificate S) and (Feasible S <-> FeasibleQ S));
-    (2) End-to-end necessary-and-sufficient rational dual certification of guarded q-relaxed
-    multi-sensor threshold estimation (QRobustCertified) over finite unions of polyhedral cells
-    P : K -> Finset (Row D), piecewise rational affine bounds L, H : K -> Row D, and M rational
-    affine sensors h : Fin M -> Row D with noise bounds eps_i >= 0 and up to q adversarial sensor
-    outliers (where for a q-consistent state, Safe uses H <= tau - eta to trigger CertSafe and
-    Viol uses strict L > tau + eta to trigger CertViol, while live measurements satisfying neither
-    trigger can remain undecided): proves the exact 2q-conflict sensor bridge, unconditional verdict
-    disjointness (not (CertSafe and CertViol)), Motzkin-certifiable model well-formedness
-    (WF <-> forall k, DualCertificate (wfSystem P L H k)), honest-subset measurement liveness, and
-    the exact dual characterization QRobustCertified <-> DualCertificate over explicit paired
-    systems pairedSafeSys and pairedViolSys on Row (D + D); and
-    (3) unconditional q-relaxed reserve decomposition at outlier budget q + 1, conditional
-    single-channel bilateral certification impossibility (under ordered bounds L <= H on P,
-    nonempty q-reserve, nonempty ScalarSafe and ScalarViol subsets of the (q + 1)-relaxed set—where
-    ScalarViol includes boundary equality tau + eta <= L x when eta > 0—and observation-tube
-    coverage of every state in the (q + 1)-relaxed set), and exact combinatorial residual
-    conflict-budget solvability under du <= q, dv <= q, and nonempty channel tubes
-    (|conflicts U V| <= (q - du) + (q - dv), with 2q + 1 <= M as the full-budget (q, q) corollary
-    for disjoint Boolean singleton predictions on every channel).
+    Lean 4.37.1 + Mathlib v4.37.1 formalization with project-reported zero sorry and zero
+    native_decide in the proof implementation, formalizing rational Motzkin transposition
+    (Motzkin 1936) and adapting q-relaxed polyhedral set-membership estimation from Chapter 5
+    of Voskresenskii, doi:10.5281/zenodo.25601139, with background from Milanese-Vicino 1991
+    and Jaulin-Walter 1993.
+    (1) Rational Motzkin transposition and rational-real feasibility equivalence for arbitrary
+    finite mixed weak/strict rational affine systems over finite D:
+    (not Feasible S <-> DualCertificate S) and (Feasible S <-> FeasibleQ S).
+    (2) For arbitrary cell-index type K, finite D, rational affine cells, bounds and sensors,
+    nonnegative rational noise radii, natural outlier budget q, and rational threshold tau
+    and margin eta, proves the exact 2q-conflict bridge, guarded verdict disjointness,
+    WF certification, Live characterization by clean subsets of cardinality M - q, and
+    the equivalence of QRobustCertified with certificates for every wfSystem and both
+    paired threshold systems for all cell pairs and G satisfying M <= G.card + 2*q.
+    Safe uses H <= tau - eta; Viol uses strict tau + eta < L. Neither trigger requires
+    a verdict outside its stated domain. No nonnegativity assumption on eta is imposed.
+    (3) For finite D and K and nonnegative baseline noise radii, proves nine minimax and
+    augmentation conclusions. MinimaxBounded means existence of a measurement-dependent
+    real center satisfying center - Delta <= L and H <= center + Delta simultaneously
+    for every feasible q-consistent state. For every real Delta it is equivalent to
+    the cross-diameter bound H_k(u) - L_j(v) <= 2*Delta for all feasible ordered pairs
+    with at most 2*q conflicts, without WF or a sign restriction on Delta. For rational
+    Delta it is equivalent to rational dual certificates for all pairedDiamSys indexed
+    by cell pairs and G satisfying M <= G.card + 2*q. Under WF, a rational minimax bound
+    Delta implies QRobustCertified at every rational threshold for rational eta with
+    2*Delta <= eta; for point targets L = H, the bound is equivalent to certification
+    at every rational threshold with margin 2*Delta. Existence of some real bound is
+    equivalent to nonpositive cross-objective recession slope for every feasible pairSys
+    and every pair of cell recession directions with equal sensor slopes on its designated
+    admissible G. A feasible cell point and a cell recession direction with zero sensor
+    slopes on an admissible G exclude every real bound when the upper-target slope is
+    positive or the lower-target slope is negative; if all cell-row slopes also vanish
+    and either target slope is nonzero, certification fails at every rational threshold
+    and margin. Adding one sensor at budget q + 1 gives the exact consistency decomposition
+    into baseline q-consistency or baseline (q + 1)-consistency with the added sensor clean,
+    without a sign assumption on its noise radius. Adding r <= 2*s sensors with nonnegative
+    noise radii at budget q + s preserves baseline conflict pairs and makes every augmented
+    minimax bound or threshold guarantee imply its baseline counterpart at the same
+    parameters. Finally, for a rational affine functional separating two feasible states,
+    point target f and exact repeated measurements consisting of 2*q baseline copies plus
+    r added copies admit zero-error minimax recovery at budget q + s if and only if
+    2*s + 1 <= r.
   authors:
     - "Aleksei Voskresenskii"
   license: "Apache-2.0"
@@ -93,10 +108,16 @@ related_formalizations: []
 
 status:
   scope: >-
-    Complete sorry-free formalization of all three advertised theorems in Challenge.lean
-    (rational_motzkin_transposition_iff, q_relaxed_polyhedral_multisensor_dual_certification,
-    and q_relaxed_reserve_impossibility_and_exact_conflict_budget) using zero sorry, zero
-    native_decide, and only standard Lean axioms [propext, Classical.choice, Quot.sound].
+    Project-reported complete sorry-free proof implementation in Solution.lean of the three
+    statements selected by comparator.json:
+    PolyhedralThresholdCert.rational_motzkin_transposition_iff,
+    PolyhedralThresholdCert.q_relaxed_polyhedral_multisensor_dual_certification, and
+    PolyhedralThresholdCert.q_relaxed_polyhedral_minimax_diameter_and_augmentation_obstruction.
+    The reported implementation uses zero sorry, zero native_decide, and only standard Lean
+    axioms [propext, Classical.choice, Quot.sound]. The supplied Challenge.lean excerpt contains
+    statement placeholders using sorry; the counts here describe the reported proof
+    implementation, not those placeholders. Solution.lean and verification logs were not
+    supplied for independent checking of the upgraded implementation.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms:
@@ -132,16 +153,38 @@ automation:
 
 fidelity:
   divergences: >-
-    (1) Row inequalities in rational_motzkin_transposition_iff and
-    q_relaxed_polyhedral_multisensor_dual_certification follow the nonnegative affine convention
-    sum_i a_i x_i + b >= 0 (and > 0 when strict = true), so Motzkin dual certificates satisfy
-    sum_r w_r a_{r,i} = 0 with sum_r w_r b_r < 0 (or <= 0 with a strictly weighted strict row).
-    (2) In QRobustCertified, for a q-consistent state (k, x), Safe requires H_k(x) <= tau - eta to
-    trigger CertSafe and Viol requires strict L_k(x) > tau + eta to trigger CertViol (live
-    measurements whose consistent states satisfy neither trigger can remain undecided without
-    violating QRobustCertified). By contrast, in q_relaxed_reserve_impossibility_and_exact_conflict_budget,
-    ScalarViol includes boundary equality L(x) >= tau + eta when eta > 0 (and strict L(x) > tau
-    when eta = 0).
+    (1) Rows use the nonnegative affine convention sum_i a_i x_i + b >= 0, with > 0
+    for strict rows. Rational Motzkin certificates have nonnegative weights, zero weighted
+    linear coefficients, and negative weighted constant, or nonpositive weighted constant
+    with a positively weighted strict row.
+    (2) QRobustCertified includes WF. Its Safe trigger is H <= tau - eta and its Viol
+    trigger is strict tau + eta < L. CertSafe and CertViol also require Live and quantify
+    over every feasible q-consistent state, requiring H <= tau and tau < L respectively.
+    Measurements satisfying neither trigger need not receive a verdict. Thresholds and
+    margins are rational, with no sign assumption on eta; q need not be at most M, and
+    M - q is natural-number subtraction.
+    (3) The threshold dual-certification theorem allows arbitrary K. The minimax and
+    augmentation theorem additionally assumes finite K. The real-Delta minimax-diameter
+    equivalence assumes neither WF nor Delta >= 0; its rational dual characterization
+    applies to rational Delta. MinimaxBounded asserts existence of an arbitrary estimator
+    function and does not specify an executable estimator. WF is required for the stated
+    implication from a minimax bound to threshold certification; the reverse equivalence
+    is stated for point targets L = H and rational Delta.
+    (4) The finite-bound recession criterion quantifies only over feasible pairSys for
+    cell pairs and G satisfying M <= G.card + 2*q. Recession directions are real and must
+    have equal sensor slopes on G. The single-cell obstructions require a feasible base
+    point and zero sensor slopes on such a G. Failure of every threshold guarantee further
+    requires zero slope for every cell row and a nonzero slope for at least one target.
+    (5) The one-sensor clause is an exact consistency identity and imposes no sign
+    assumption on the added radius. The r-sensor implication assumes nonnegative added
+    radii and r <= 2*s, and transfers guarantees from budget q + s after augmentation to
+    budget q at baseline. The sharp equivalence 2*s + 1 <= r concerns point targets and
+    exact repeated measurements of one rational affine functional separating two feasible
+    states, with exactly 2*q baseline copies.
+    (6) The unchanged source notes, automation records, and review notes retain the supplied
+    project provenance, including historical scope descriptions. The current exported
+    statements are exactly the three alignment entries. Those retained records do not
+    independently establish verification of the upgraded proof implementation.
 
 review:
   status: "self-assessed"
@@ -159,17 +202,40 @@ alignment:
       lean: "PolyhedralThresholdCert.rational_motzkin_transposition_iff"
       module: "Solution"
       status: "proved"
-      note: "Proves (not Feasible S <-> DualCertificate S) and (Feasible S <-> FeasibleQ S) constructively over D -> R and D -> Q via Fourier-Motzkin elimination."
+      note: "For finite D and every finite mixed weak/strict rational affine system S, proves (not Feasible S <-> DualCertificate S) and (Feasible S <-> FeasibleQ S), without compactness or boundedness hypotheses."
     - source: "Voskresenskii (doi:10.5281/zenodo.25601139, Chapter 5: 2q-conflict sensor bridge and necessary-and-sufficient dual certification of guarded q-relaxed multi-sensor polyhedral threshold estimation)"
       lean: "PolyhedralThresholdCert.q_relaxed_polyhedral_multisensor_dual_certification"
       module: "Solution"
       status: "proved"
-      note: "Proves the 2q-conflict sensor bridge, CertSafe/CertViol disjointness, Motzkin checkability of WF, honest-subset characterization of Live, and QRobustCertified <-> DualCertificate across wfSystem, pairedSafeSys, and pairedViolSys on Row (D + D)."
-    - source: "Voskresenskii (doi:10.5281/zenodo.25601139, Chapter 5: q-relaxed reserve decomposition, conditional single-channel impossibility, and exact residual conflict-budget equivalence)"
-      lean: "PolyhedralThresholdCert.q_relaxed_reserve_impossibility_and_exact_conflict_budget"
+      note: >-
+        For finite D, arbitrary K, and nonnegative rational sensor radii, proves common
+        q-consistency iff at most 2*q conflicts, CertSafe/CertViol disjointness,
+        WF iff certificates for every wfSystem, and Live iff a feasible state has a clean
+        subset of cardinality M - q. For arbitrary rational tau and eta, QRobustCertified
+        is equivalent to certificates for every wfSystem and both pairedSafeSys and
+        pairedViolSys for every cell pair and G with M <= G.card + 2*q.
+    - source: "Voskresenskii (doi:10.5281/zenodo.25601139, Chapter 5, adapted here to polyhedral minimax diameter certification and sensor-augmentation obstructions)"
+      lean: "PolyhedralThresholdCert.q_relaxed_polyhedral_minimax_diameter_and_augmentation_obstruction"
       module: "Solution"
       status: "proved"
-      note: "Proves unconditional reserve decomposition at budget q + 1, conditional single-channel bilateral impossibility (under L <= H on P, nonempty q-reserve, nonempty ScalarSafe and ScalarViol, and tube coverage of qRelax(q + 1)), and Compatible U V (q - du) (q - dv) <-> |conflicts U V| <= (q - du) + (q - dv) under du <= q, dv <= q, and nonempty tubes (with 2q + 1 <= M for full budgets q, q and disjoint Boolean singletons)."
+      note: >-
+        For finite D and K and nonnegative baseline radii, proves nine conjuncts:
+        real-Delta MinimaxBounded iff PairedDiamBound without WF or a sign restriction
+        on Delta; rational-Delta equivalence with certificates for all pairedDiamSys
+        on cell pairs and G with M <= G.card + 2*q; under WF and rational 2*Delta <= eta,
+        minimax implies certification at every rational threshold; for point targets,
+        rational-Delta minimax iff certification at every rational threshold with margin
+        2*Delta; existence of a real bound iff every feasible admissible pairSys has
+        nonpositive cross-objective slope along cell recession directions with matching
+        sensor slopes on G; at a feasible cell point, recession directions invisible on
+        admissible G exclude every bound when the upper slope is positive or the lower
+        slope is negative, and cell lineality changing either target excludes certification
+        at every rational threshold and margin; the exact one-sensor consistency identity
+        at budget q + 1 without a sign condition on its radius; preservation of baseline
+        conflict pairs and transfer of augmented minimax and threshold guarantees to
+        baseline when r <= 2*s and added radii are nonnegative; and zero-error recovery
+        iff 2*s + 1 <= r for point target f and 2*q + r exact copies at budget q + s,
+        provided f separates two feasible states.
 
 acknowledgements: >-
   Lean 4 (v4.37.1), Mathlib4, leanprover/comparator, and the Palomar Registry maintainers.

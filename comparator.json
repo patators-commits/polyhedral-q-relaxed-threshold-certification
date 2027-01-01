@@ -4,7 +4,7 @@
   "theorem_names": [
     "PolyhedralThresholdCert.rational_motzkin_transposition_iff",
     "PolyhedralThresholdCert.q_relaxed_polyhedral_multisensor_dual_certification",
-    "PolyhedralThresholdCert.q_relaxed_reserve_impossibility_and_exact_conflict_budget"
+    "PolyhedralThresholdCert.q_relaxed_polyhedral_minimax_diameter_and_augmentation_obstruction"
   ],
   "definition_names": [],
   "permitted_axioms": [
