@@ -165,7 +165,7 @@ def InRecession {D : Type} [Fintype D] (S : Finset (Row D)) (d : D → ℝ) : Pr
 def augVec {α : Type*} {M r : ℕ}
     (a : Fin M → α) (b : Fin r → α) (i : Fin (M + r)) : α :=
   if hi : i.val < M then a ⟨i.val, hi⟩
-  else b ⟨i.val - M, by have := i.isLt; omega⟩
+  else b ⟨i.val - M, Nat.sub_lt_left_of_lt_add (Nat.le_of_not_lt hi) i.isLt⟩
 end
 
 end PolyhedralThresholdCert

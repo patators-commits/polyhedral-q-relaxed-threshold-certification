@@ -13,94 +13,26 @@ public import Mathlib.Data.Fintype.Sum
 @[expose] public section
 
 /-!
-# Constructive Rational Motzkin Transposition, `q`-Relaxed Polyhedral Threshold and Minimax Diameter Certification, and Sharp Sensor-Augmentation Obstructions
+# Rational Motzkin Transposition, Polyhedral Thresholds, and Minimax Estimation
 
-Statement interface for three declarations, with implementations designated in `Solution`
-by `comparator.json`. The `sorry` placeholders in this interface are not proof implementations.
+Statement interface for three declarations implemented in `Solution` via `comparator.json`.
+The `sorry` placeholders in this interface are not proof implementations.
 
-State coordinates `D` are finite. Each cell consists of finitely many rational affine
-inequalities, allowing both weak and strict inequalities. The second declaration permits
-an arbitrary cell-index type `K`; the third additionally assumes `[Fintype K]`.
+Rows encode `∑ i, a_i x_i + b ≥ 0`, with strict positivity for strict rows.
+State coordinates `D` are finite; cells contain finitely many rational affine rows.
+The threshold theorem permits arbitrary `K`; the minimax theorem requires finite `K`.
+Baseline noise radii are nonnegative. Neither an upper bound on `q` nor a sign
+condition on the threshold margin `η` is imposed.
 
-1. `rational_motzkin_transposition_iff` (formalizing Motzkin 1936):
-   for every `S : Finset (Row D)`,
-   `(¬ Feasible S ↔ DualCertificate S) ∧ (Feasible S ↔ FeasibleQ S)`.
-   Dual multipliers are nonnegative rationals. No compactness or boundedness hypothesis
-   is imposed. Rows use the convention `sum_i a_i x_i + b ≥ 0`, with strict positivity
-   required for strict rows.
+`CertSafe` and `CertViol` include `WF` and `Live` guards. A consistent feasible state
+with `H_k(x) ≤ τ - η` triggers universal safety `H ≤ τ`; one with `τ + η < L_k(x)`
+triggers universal violation `τ < L`. Measurements with neither trigger may remain undecided.
+`MinimaxBounded ... Δ` asserts the existence of a real-valued estimator enclosing
+every consistent feasible target interval within half-width `Δ`. An agreement set
+`G` is admissible when `M ≤ G.card + 2 * q`; `M - q` is natural subtraction.
 
-2. `q_relaxed_polyhedral_multisensor_dual_certification`:
-   for indexed cells `P`, rational affine bounds `L, H`, rational affine sensors `h`,
-   nonnegative rational noise radii `ε`, natural outlier budget `q`, and rational
-   threshold and margin `τ, η`:
-   * two states admit a common `q`-consistent measurement exactly when their number
-     of sensor conflicts is at most `2 * q`;
-   * `CertSafe` and `CertViol` are disjoint; both include `WF` and `Live` guards;
-   * `WF P L H ↔ ∀ k, DualCertificate (wfSystem P L H k)`;
-   * `Live` is equivalent to the existence of a feasible state and a clean sensor
-     subset of cardinality `M - q`, using natural-number subtraction;
-   * `QRobustCertified` is equivalent to certificates for every `wfSystem` and both
-     `pairedSafeSys` and `pairedViolSys`, for every cell pair and every sensor subset
-     `G` satisfying `M ≤ G.card + 2 * q`.
-
-   For a feasible `q`-consistent state, `Safe` uses `H_k(x) ≤ τ - η` to trigger
-   `CertSafe`, which requires `H ≤ τ` at every consistent feasible state.
-   `Viol` uses the strict inequality `τ + η < L_k(x)` to trigger `CertViol`,
-   which requires `τ < L` at every consistent feasible state.
-   No verdict is required when neither trigger holds. No sign hypothesis on `η`
-   or upper bound on `q` is imposed.
-
-3. `q_relaxed_polyhedral_minimax_diameter_and_augmentation_obstruction`:
-   assume finite `D` and `K`, rational affine data, and nonnegative baseline noise
-   radii. Call `G` admissible when `M ≤ G.card + 2 * q`.
-
-   `MinimaxBounded ... Δ` asserts the existence of a function
-   `hat_z : (Fin M → ℝ) → ℝ` such that every feasible `q`-consistent state satisfies
-   `hat_z y - Δ ≤ L_k(x)` and `H_k(x) ≤ hat_z y + Δ`.
-   This is an existential assertion about a real-valued function.
-
-   The declaration has nine conjuncts:
-   (i) For every real `Δ`, `MinimaxBounded ... Δ ↔ PairedDiamBound ... Δ`.
-       The latter requires `H_k(u) - L_j(v) ≤ 2 * Δ` for every ordered pair of
-       feasible states having at most `2 * q` conflicts. Neither `WF` nor
-       nonnegativity of `Δ` is assumed.
-   (ii) For rational `Δ`, the minimax bound is equivalent to rational Motzkin
-        certificates for `pairedDiamSys ... Δ k j G` for every cell pair and
-        admissible `G`. These systems add the strict inequality
-        `H_k(u) - L_j(v) > 2 * Δ` to `pairSys`.
-   (iii) Under `WF`, rational `Δ, η` with `2 * Δ ≤ η`, and the minimax bound `Δ`,
-         `QRobustCertified` holds at every rational threshold.
-   (iv) For point targets `L = H`, and rational `Δ`, the minimax bound is equivalent
-        to `QRobustCertified` at every rational threshold with margin `2 * Δ`.
-   (v) Some real minimax bound exists exactly when, for every cell pair and
-       admissible `G` whose `pairSys` is feasible, all cell recession directions
-       `d_u, d_v` with equal sensor slopes on `G` satisfy
-       `linVal (H k) d_u ≤ linVal (L j) d_v`.
-       Here `InRecession S d` means `0 ≤ linVal r d` for every row `r ∈ S`.
-   (vi) Suppose `x₀` fits cell `k`, `d` is a recession direction of that cell,
-        `G` is admissible, and every sensor in `G` has zero slope along `d`.
-        Positive upper-target slope or negative lower-target slope excludes
-        every real minimax bound. If additionally every cell-row slope is zero
-        and either target slope is nonzero, `QRobustCertified` fails for every
-        rational threshold and margin.
-   (vii) For one added sensor, consistency at budget `q + 1` is equivalent to
-         baseline consistency at budget `q`, or baseline consistency at budget
-         `q + 1` together with cleanliness of the added sensor. This identity
-         holds for all states and measurements and imposes no sign condition
-         on the added noise radius.
-   (viii) For `r, s : ℕ`, adding `r ≤ 2 * s` sensors with nonnegative noise radii
-          while increasing the budget to `q + s` preserves every baseline
-          conflict pair. Every augmented minimax bound implies the baseline
-          bound at the same real `Δ`; every augmented `QRobustCertified`
-          guarantee implies the baseline guarantee at the same rational `τ, η`.
-   (ix) Let a rational affine functional `f` take distinct values at two feasible
-        states. With point target `f`, `2 * q` baseline copies and `r` added copies
-        of `f`, all noise radii zero, and budget `q + s`, the zero-error minimax
-        bound holds exactly when `2 * s + 1 ≤ r`.
-
-The threshold-estimation framework adapts Chapter 5 of
-`doi:10.5281/zenodo.25601139`, with set-membership background from
-Milanese–Vicino (1991) and Jaulin–Walter (1993).
+The framework adapts Chapter 5 of `doi:10.5281/zenodo.25601139`, with set-membership
+background from Milanese–Vicino (1991) and Jaulin–Walter (1993).
 -/
 
 namespace PolyhedralThresholdCert
@@ -230,36 +162,22 @@ def InRecession {D : Type} [Fintype D] (S : Finset (Row D)) (d : D → ℝ) : Pr
 def augVec {α : Type*} {M r : ℕ}
     (a : Fin M → α) (b : Fin r → α) (i : Fin (M + r)) : α :=
   if hi : i.val < M then a ⟨i.val, hi⟩
-  else b ⟨i.val - M, by have := i.isLt; omega⟩
+  else b ⟨i.val - M, Nat.sub_lt_left_of_lt_add (Nat.le_of_not_lt hi) i.isLt⟩
 end
 
-/-- **Unconditional Rational Motzkin Transposition & Rational-Real Feasibility Equivalence**
-(formalizing Motzkin 1936): for every finite mixed weak/strict rational affine system
-`S : Finset (Row D)` over `D → ℝ` (`[Fintype D]`, without compactness or boundedness),
-infeasibility over `ℝ^D` holds **if and only if** `S` admits a nonnegative rational Motzkin dual
-certificate `DualCertificate S`, and real feasibility `Feasible S` is equivalent to rational
-feasibility `FeasibleQ S`. -/
+/-- Rational Motzkin transposition (1936): infeasibility is equivalent to a nonnegative
+rational dual certificate, and real feasibility is equivalent to rational feasibility.
+No compactness or boundedness hypothesis is required. -/
 theorem rational_motzkin_transposition_iff {D : Type} [Fintype D] (S : Finset (Row D)) :
     (¬ Feasible S ↔ DualCertificate S) ∧ (Feasible S ↔ FeasibleQ S) := by
   sorry
 
-/-- **End-to-End `q`-Relaxed Multi-Sensor Polyhedral Dual Threshold Certification**:
-across any finite union of rational polyhedral cells `P : K → Finset (Row D)` (`[Fintype D]`),
-cellwise rational affine bounds `L H : K → Row D`, `M` rational affine sensors `h : Fin M → Row D`
-with noise radii `ε : Fin M → ℚ` (`∀ i, 0 ≤ ε i`), outlier budget `q : ℕ`, threshold `τ : ℚ`,
-and margin `η : ℚ` (where for a `q`-consistent state `(k, x)`, `QRobustCertified` triggers the safe
-guarantee `CertSafe` when `Safe` holds, `(H k).value x ≤ τ - η`, and triggers the violation
-guarantee `CertViol` when `Viol` holds, `τ + η < (L k).value x`; live measurements whose consistent
-states satisfy neither trigger can remain undecided):
-(1) two states `u, v : D → ℝ` admit a common `q`-consistent measurement `y : Fin M → ℝ`
-**if and only if** `(conflicts2eps h ε u v).card ≤ 2 * q`;
-(2) guarded public certificates `CertSafe` and `CertViol` are unconditionally disjoint at every `y`,
-model well-formedness satisfies `WF P L H ↔ ∀ k, DualCertificate (wfSystem P L H k)`, and measurement
-consistency `Live` reduces to honest-channel subsets of cardinality `M - q`; and
-(3) bilateral `q`-robust polyhedral certification `QRobustCertified P L H h ε q τ η` holds
-**if and only if** `DualCertificate` holds on `wfSystem P L H k` for every `k` and on both explicit
-`(D ⊕ D)` paired systems `pairedSafeSys` and `pairedViolSys` for all `(k, j)` and agreement sets
-`G : Finset (Fin M)` with `M ≤ G.card + 2 * q`. -/
+/-- `q`-relaxed threshold certification for an arbitrary family of rational polyhedral cells.
+Two states share a consistent measurement exactly when they have at most `2 * q` conflicts.
+The guarded verdicts are disjoint; `WF` is equivalent to cellwise Motzkin certificates,
+and `Live` is equivalent to a feasible state with a clean subset of size `M - q`.
+Robust certification is equivalent to certificates for every `wfSystem`, `pairedSafeSys`,
+and `pairedViolSys`, over all cell pairs and admissible sensor subsets. -/
 theorem q_relaxed_polyhedral_multisensor_dual_certification
     {D K : Type} [Fintype D] {M : ℕ}
     (P : K → Finset (Row D)) (L H : K → Row D)
@@ -281,35 +199,23 @@ theorem q_relaxed_polyhedral_multisensor_dual_certification
         DualCertificate (pairedViolSys P L h ε τ η k j G))) := by
   sorry
 
-/-- **Minimax Diameter Certification and Sharp Sensor-Augmentation Obstructions.**
-
-For finite unions of rational polyhedral cells, affine lower and upper target bounds,
-nonnegative sensor noise radii, and an outlier budget `q`:
-
-1. A simultaneous minimax half-width `Δ` exists precisely when every pair of feasible
-   states with at most `2 * q` sensor conflicts has cross-diameter at most `2 * Δ`.
-   This equivalence permits arbitrary real `Δ` and does not assume well-formedness.
-2. For rational `Δ`, this minimax bound is equivalent to rational Motzkin certificates
-   for all explicit paired diameter systems indexed by cell pairs and agreement subsets.
-3. Under `WF P L H`, a minimax bound `Δ` guarantees bilateral threshold certification
-   at every rational threshold whenever `2 * Δ ≤ η`.
-4. For point functionals (`L = H`), uniform threshold certification with margin
-   `2 * Δ` is equivalent to the minimax bound.
-5. A finite minimax bound exists precisely when every feasible paired system has
-   nonpositive objective slope along all paired recession directions agreeing on its
-   designated sensor subset.
-6. An unobservable recession ray with positive upper-target slope or negative
-   lower-target slope prevents every finite minimax bound. An unobservable lineality
-   direction changing either target prevents certification at every threshold and margin.
-7. Adding one sensor while increasing the outlier budget to `q + 1` gives the exact
-   decomposition into the baseline `q`-reserve and the clean-channel portion of the
-   baseline `(q + 1)`-reserve.
-8. Adding `r ≤ 2 * s` sensors while increasing the budget to `q + s` preserves all
-   baseline conflict pairs. Consequently, any augmented minimax bound or threshold
-   certification already holds for the baseline model.
-9. For exact repeated measurements of an affine functional separating two feasible
-   states, augmenting `2 * q` baseline copies by `r` copies at budget `q + s` permits
-   zero-error minimax recovery precisely when `2 * s + 1 ≤ r`. -/
+/-- Minimax diameter certification and sharp sensor-augmentation obstructions.
+For finite cell families, the nine conjuncts assert:
+1. Minimax and paired-diameter bounds are equivalent for every real `Δ`, without `WF`.
+2. Rational bounds are equivalent to Motzkin certificates for paired diameter systems.
+3. Under `WF`, `2 * Δ ≤ η` makes a minimax bound imply certification at every threshold.
+4. For point targets, this implication is an equivalence when `η = 2 * Δ`.
+5. A real bound exists exactly when all feasible admissible paired systems have
+   nonpositive target-difference slope along sensor-agreeing recession directions.
+6. An unobservable recession ray with positive upper or negative lower target slope
+   excludes every real bound; target-changing unobservable lineality excludes all
+   rational threshold and margin guarantees.
+7. One added sensor at budget `q + 1` gives the exact baseline-consistency decomposition,
+   without a sign condition on its noise radius.
+8. Adding `r ≤ 2 * s` sensors at budget `q + s` preserves baseline conflict pairs;
+   augmented minimax and threshold guarantees therefore imply baseline guarantees.
+9. For a point target separating two feasible states, `2 * q` baseline and `r` added
+   noiseless copies at budget `q + s` admit zero-error recovery iff `2 * s + 1 ≤ r`. -/
 theorem q_relaxed_polyhedral_minimax_diameter_and_augmentation_obstruction
     {D K : Type} [Fintype D] [Fintype K] {M : ℕ}
     (P : K → Finset (Row D)) (L H : K → Row D)
